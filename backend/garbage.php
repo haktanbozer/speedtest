@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+@ini_set('display_errors', '0');
 
 // Disable compression and output buffering for accurate download speed measurement
 @ini_set('zlib.output_compression', 'Off');

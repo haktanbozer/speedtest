@@ -10,7 +10,18 @@
     php_value upload_max_filesize 128M
     php_flag output_buffering Off
     php_flag zlib.output_compression Off
+    php_flag display_errors Off
 </IfModule>
+
+<FilesMatch "^(\.user\.ini|.*\.(sql|sqlite)|telemetry_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
 
 DirectoryIndex index.html index.php
 Options -Indexes
