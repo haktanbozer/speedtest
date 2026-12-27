@@ -1,199 +1,179 @@
 <?php
-
-/*
- * This script detects the client's IP address and fetches ISP info from ipinfo.io/
- * Output from this script is a JSON string composed of 2 objects: a string called processedString which contains the combined IP, ISP, Country and distance as it can be presented to the user; and an object called rawIspInfo which contains the raw data from ipinfo.io (will be empty if isp detection is disabled).
- * Client side, the output of this script can be treated as JSON or as regular text. If the output is regular text, it will be shown to the user as is.
- */
+declare(strict_types=1);
 
 error_reporting(0);
 
-define('API_KEY_FILE', 'getIP_ipInfo_apikey.php');
-define('SERVER_LOCATION_CACHE_FILE', 'getIP_serverLocation.php');
+define('API_KEY_FILE', __DIR__ . '/getIP_ipInfo_apikey.php');
+define('SERVER_LOCATION_CACHE_FILE', rtrim(sys_get_temp_dir(), '/\\') . '/speedtest_server_loc.json');
 
-require_once 'getIP_util.php';
+require_once __DIR__ . '/getIP_util.php';
 
-/**
- * @param string $ip
- *
- * @return string|null
- */
-function getLocalOrPrivateIpInfo($ip)
+function getRequestedLang(): string
 {
-    // ::1/128 is the only localhost ipv6 address. there are no others, no need to strpos this
-    if ('::1' === $ip) {
-        return 'localhost IPv6 access';
-    }
+    $lang = strtolower((string) ($_GET['lang'] ?? 'tr'));
+    return $lang === 'en' ? 'en' : 'tr';
+}
 
-    // simplified IPv6 link-local address (should match fe80::/10)
+function getLocalOrPrivateIpInfo(string $ip, string $lang = 'tr'): ?string
+{
+    $isEn = ($lang === 'en');
+
+    if ($ip === '::1') {
+        return $isEn ? 'Localhost IPv6' : 'Yerel Sunucu (IPv6)';
+    }
     if (stripos($ip, 'fe80:') === 0) {
-        return 'link-local IPv6 access';
+        return $isEn ? 'Link-local IPv6' : 'Bağlantı-Yerel Ağ (IPv6)';
     }
-
-    // anything within the 127/8 range is localhost ipv4, the ip must start with 127.0
+    if (stripos($ip, 'fc') === 0 || stripos($ip, 'fd') === 0) {
+        return $isEn ? 'Private Network IPv6' : 'Özel Ağ (IPv6)';
+    }
     if (strpos($ip, '127.') === 0) {
-        return 'localhost IPv4 access';
+        return $isEn ? 'Localhost IPv4' : 'Yerel Sunucu (IPv4)';
     }
-
-    // 10/8 private IPv4
-    if (strpos($ip, '10.') === 0) {
-        return 'private IPv4 access';
+    if (
+        strpos($ip, '10.') === 0
+        || preg_match('/^172\.(1[6-9]|2\d|3[01])\./', $ip) === 1
+        || strpos($ip, '192.168.') === 0
+    ) {
+        return $isEn ? 'Private Network / Cloud (IPv4)' : 'Özel Ağ / Bulut Ortamı (IPv4)';
     }
-
-    // 172.16/12 private IPv4
-    if (preg_match('/^172\.(1[6-9]|2\d|3[01])\./', $ip) === 1) {
-        return 'private IPv4 access';
-    }
-
-    // 192.168/16 private IPv4
-    if (strpos($ip, '192.168.') === 0) {
-        return 'private IPv4 access';
-    }
-
-    // IPv4 link-local
     if (strpos($ip, '169.254.') === 0) {
-        return 'link-local IPv4 access';
+        return $isEn ? 'Link-local IPv4' : 'Bağlantı-Yerel Ağ (IPv4)';
     }
 
     return null;
 }
 
-/**
- * @return string
- */
-function getIpInfoTokenString()
+function getIpInfoTokenString(): string
 {
-    if (
-        !file_exists(API_KEY_FILE)
-        || !is_readable(API_KEY_FILE)
-    ) {
+    $envKey = getenv('IPINFO_APIKEY');
+    if (is_string($envKey) && trim($envKey) !== '') {
+        return '?token=' . rawurlencode(trim($envKey));
+    }
+
+    if (!file_exists(API_KEY_FILE) || !is_readable(API_KEY_FILE)) {
         return '';
     }
 
+    $IPINFO_APIKEY = '';
     require API_KEY_FILE;
 
-    if (empty($IPINFO_APIKEY)) {
+    if (!is_string($IPINFO_APIKEY) || trim($IPINFO_APIKEY) === '') {
         return '';
     }
 
-    return '?token='.$IPINFO_APIKEY;
+    return '?token=' . rawurlencode(trim($IPINFO_APIKEY));
 }
 
-/**
- * @param string $ip
- *
- * @return array|null
- */
-function getIspInfo($ip)
+function fetchJsonWithTimeout(string $url, float $timeoutSeconds = 2.5): ?array
 {
-    $json = file_get_contents('https://ipinfo.io/'.$ip.'/json'.getIpInfoTokenString());
-    if (!is_string($json)) {
+    $ctx = stream_context_create([
+        'http' => [
+            'method' => 'GET',
+            'timeout' => $timeoutSeconds,
+            'ignore_errors' => true,
+            'header' => "Accept: application/json\r\nUser-Agent: LibreSpeed-Modern/2.0\r\n",
+        ],
+        'ssl' => [
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+        ],
+    ]);
+
+    $json = @file_get_contents($url, false, $ctx);
+    if (!is_string($json) || $json === '') {
         return null;
     }
 
     $data = json_decode($json, true);
-    if (!is_array($data)) {
+    return is_array($data) ? $data : null;
+}
+
+function isValidCoordinatePair(string $loc): bool
+{
+    return preg_match('/^-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/', $loc) === 1;
+}
+
+function getIspInfo(string $ip): ?array
+{
+    if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
         return null;
     }
 
-    return $data;
+    return fetchJsonWithTimeout('https://ipinfo.io/' . rawurlencode($ip) . '/json' . getIpInfoTokenString());
 }
 
-/**
- * @param array|null $rawIspInfo
- *
- * @return string
- */
-function getIsp($rawIspInfo)
+function getIsp(?array $rawIspInfo, string $lang = 'tr'): string
 {
     if (
         !is_array($rawIspInfo)
-        || !array_key_exists('org', $rawIspInfo)
+        || !isset($rawIspInfo['org'])
         || !is_string($rawIspInfo['org'])
-        || empty($rawIspInfo['org'])
+        || trim($rawIspInfo['org']) === ''
     ) {
-        return 'Unknown ISP';
+        return $lang === 'en' ? 'Unknown ISP' : 'Bilinmeyen İSS';
     }
 
-    // Remove AS##### from ISP name, if present
-    return preg_replace('/AS\\d+\\s/', '', $rawIspInfo['org']);
+    return (string) preg_replace('/^AS\d+\s+/', '', trim($rawIspInfo['org']));
 }
 
-/**
- * @return string|null
- */
-function getServerLocation()
+function getServerLocation(): ?string
 {
-    $serverLoc = null;
-    if (
-        file_exists(SERVER_LOCATION_CACHE_FILE)
-        && is_readable(SERVER_LOCATION_CACHE_FILE)
-    ) {
-        require SERVER_LOCATION_CACHE_FILE;
-    }
-    if (is_string($serverLoc) && !empty($serverLoc)) {
-        return $serverLoc;
+    if (is_readable(SERVER_LOCATION_CACHE_FILE)) {
+        $rawCache = @file_get_contents(SERVER_LOCATION_CACHE_FILE);
+        if (is_string($rawCache)) {
+            $cached = json_decode($rawCache, true);
+            if (
+                is_array($cached)
+                && isset($cached['loc'], $cached['ts'])
+                && is_string($cached['loc'])
+                && isValidCoordinatePair($cached['loc'])
+                && (time() - (int) $cached['ts']) < 86400
+            ) {
+                return $cached['loc'];
+            }
+        }
     }
 
-    $json = file_get_contents('https://ipinfo.io/json'.getIpInfoTokenString());
-    if (!is_string($json)) {
-        return null;
-    }
-
-    $details = json_decode($json, true);
+    $details = fetchJsonWithTimeout('https://ipinfo.io/json' . getIpInfoTokenString());
     if (
         !is_array($details)
-        || !array_key_exists('loc', $details)
+        || !isset($details['loc'])
         || !is_string($details['loc'])
-        || empty($details['loc'])
+        || !isValidCoordinatePair($details['loc'])
     ) {
         return null;
     }
 
-    $serverLoc = $details['loc'];
-    $cacheData = "<?php\n\n\$serverLoc = '".addslashes($serverLoc)."';\n";
-    file_put_contents(SERVER_LOCATION_CACHE_FILE, $cacheData);
+    @file_put_contents(
+        SERVER_LOCATION_CACHE_FILE,
+        json_encode(['loc' => $details['loc'], 'ts' => time()]),
+        LOCK_EX
+    );
 
-    return $serverLoc;
+    return $details['loc'];
 }
 
-/**
- * Optimized algorithm from http://www.codexworld.com
- *
- * @param float $latitudeFrom
- * @param float $longitudeFrom
- * @param float $latitudeTo
- * @param float $longitudeTo
- *
- * @return float [km]
- */
-function distance(
-    $latitudeFrom,
-    $longitudeFrom,
-    $latitudeTo,
-    $longitudeTo
-) {
-    $rad = M_PI / 180;
-    $theta = $longitudeFrom - $longitudeTo;
-    $dist = sin($latitudeFrom * $rad)
-        * sin($latitudeTo * $rad)
-        + cos($latitudeFrom * $rad)
-        * cos($latitudeTo * $rad)
-        * cos($theta * $rad);
+function distanceKm(float $latFrom, float $lonFrom, float $latTo, float $lonTo): float
+{
+    $rad = M_PI / 180.0;
+    $theta = $lonFrom - $lonTo;
+    $dist = sin($latFrom * $rad) * sin($latTo * $rad)
+        + cos($latFrom * $rad) * cos($latTo * $rad) * cos($theta * $rad);
 
-    return acos($dist) / $rad * 60 * 1.853;
+    // Clamp to [-1, 1] to prevent acos() NaN due to floating-point inaccuracy
+    $dist = max(-1.0, min(1.0, $dist));
+
+    return acos($dist) / $rad * 60.0 * 1.853;
 }
 
-/**
- * @param array|null $rawIspInfo
- *
- * @return string|null
- */
-function getDistance($rawIspInfo)
+function getDistance(?array $rawIspInfo): ?string
 {
     if (
         !is_array($rawIspInfo)
-        || !array_key_exists('loc', $rawIspInfo)
+        || !isset($rawIspInfo['loc'])
+        || !is_string($rawIspInfo['loc'])
+        || !isValidCoordinatePair($rawIspInfo['loc'])
         || !isset($_GET['distance'])
         || !in_array($_GET['distance'], ['mi', 'km'], true)
     ) {
@@ -201,70 +181,34 @@ function getDistance($rawIspInfo)
     }
 
     $unit = $_GET['distance'];
-    $clientLocation = $rawIspInfo['loc'];
     $serverLocation = getServerLocation();
-
-    if (!is_string($serverLocation)) {
+    if ($serverLocation === null) {
         return null;
     }
 
-    return calculateDistance(
-        $serverLocation,
-        $clientLocation,
-        $unit
-    );
-}
+    [$clientLat, $clientLon] = array_map('floatval', explode(',', $rawIspInfo['loc']));
+    [$serverLat, $serverLon] = array_map('floatval', explode(',', $serverLocation));
 
-/**
- * @param string $clientLocation
- * @param string $serverLocation
- * @param string $unit
- *
- * @return string
- */
-function calculateDistance($clientLocation, $serverLocation, $unit)
-{
-    list($clientLatitude, $clientLongitude) = explode(',', $clientLocation);
-    list($serverLatitude, $serverLongitude) = explode(',', $serverLocation);
-    $dist = distance(
-        $clientLatitude,
-        $clientLongitude,
-        $serverLatitude,
-        $serverLongitude
-    );
+    $dist = distanceKm($clientLat, $clientLon, $serverLat, $serverLon);
 
-    if ('mi' === $unit) {
+    if ($unit === 'mi') {
         $dist /= 1.609344;
-        $dist = round($dist, -1);
-        if ($dist < 15) {
-            $dist = '<15';
-        }
-
-        return $dist.' mi';
+        $rounded = round($dist, -1);
+        return ($rounded < 15 ? '<15' : (string) $rounded) . ' mi';
     }
 
-    if ('km' === $unit) {
-        $dist = round($dist, -1);
-        if ($dist < 20) {
-            $dist = '<20';
-        }
-
-        return $dist.' km';
-    }
-
-    return null;
+    $rounded = round($dist, -1);
+    return ($rounded < 20 ? '<20' : (string) $rounded) . ' km';
 }
 
-/**
- * @return void
- */
-function sendHeaders()
+function sendHeaders(): void
 {
     header('Content-Type: application/json; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
 
     if (isset($_GET['cors'])) {
         header('Access-Control-Allow-Origin: *');
-        header('Access-Control-Allow-Methods: GET, POST');
+        header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
     }
 
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, s-maxage=0');
@@ -272,47 +216,45 @@ function sendHeaders()
     header('Pragma: no-cache');
 }
 
-/**
- * @param string $ip
- * @param string|null $ipInfo
- * @param string|null $distance
- * @param array|null $rawIspInfo
- *
- * @return void
- */
 function sendResponse(
-    $ip,
-    $ipInfo = null,
-    $distance = null,
-    $rawIspInfo = null
-) {
+    string $ip,
+    ?string $ipInfo = null,
+    ?string $distance = null,
+    ?array $rawIspInfo = null
+): void {
     $processedString = $ip;
-    if (is_string($ipInfo)) {
-        $processedString .= ' - '.$ipInfo;
+    if (is_string($ipInfo) && $ipInfo !== '') {
+        $processedString .= ' - ' . $ipInfo;
     }
 
-    if (
-        is_array($rawIspInfo)
-        && array_key_exists('country', $rawIspInfo)
-    ) {
-        $processedString .= ', '.$rawIspInfo['country'];
+    if (is_array($rawIspInfo) && isset($rawIspInfo['country']) && is_string($rawIspInfo['country'])) {
+        $processedString .= ', ' . $rawIspInfo['country'];
     }
-    if (is_string($distance)) {
-        $processedString .= ' ('.$distance.')';
+    if (is_string($distance) && $distance !== '') {
+        $processedString .= ' (' . $distance . ')';
     }
 
     sendHeaders();
-    echo json_encode([
-        'processedString' => $processedString,
-        'rawIspInfo' => $rawIspInfo ?: '',
-    ]);
+    echo json_encode(
+        [
+            'processedString' => $processedString,
+            'rawIspInfo' => $rawIspInfo ?: '',
+        ],
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
 }
 
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+    sendHeaders();
+    http_response_code(204);
+    exit;
+}
+
+$lang = getRequestedLang();
 $ip = getClientIp();
 
-$localIpInfo = getLocalOrPrivateIpInfo($ip);
-// local ip, no need to fetch further information
-if (is_string($localIpInfo)) {
+$localIpInfo = getLocalOrPrivateIpInfo($ip, $lang);
+if ($localIpInfo !== null) {
     sendResponse($ip, $localIpInfo);
     exit;
 }
@@ -323,7 +265,7 @@ if (!isset($_GET['isp'])) {
 }
 
 $rawIspInfo = getIspInfo($ip);
-$isp = getIsp($rawIspInfo);
+$isp = getIsp($rawIspInfo, $lang);
 $distance = getDistance($rawIspInfo);
 
 sendResponse($ip, $isp, $distance, $rawIspInfo);

@@ -1,0 +1,23 @@
+{
+  "name": "Hız Testi / Speedtest (PHP 8.3)",
+  "image": "mcr.microsoft.com/devcontainers/php:1-8.3-bookworm",
+  "postCreateCommand": "chmod +x .devcontainer/start-server.sh",
+  "postStartCommand": "bash .devcontainer/start-server.sh",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "Hız Testi / Speedtest",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bmewburn.vscode-intelephense-client"
+      ],
+      "settings": {
+        "php.validate.enable": true
+      }
+    }
+  }
+}

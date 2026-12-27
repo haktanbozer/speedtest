@@ -1,68 +1,39 @@
-![LibreSpeed Logo](https://github.com/librespeed/speedtest/blob/master/.logo/logo3.png?raw=true)
+# ⚡ Hız Testi (Modern Speedtest — TR / EN)
 
-# LibreSpeed
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/haktanbozer/speedtest)
 
-No Flash, No Java, No Websocket, No Bullshit.
+Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında tek tıkla çalıştırabileceğiniz; **Türkçe (birincil)** ve **İngilizce (ikincil)** dil destekli, modernize edilmiş, güvenli ve yüksek performanslı HTML5 İnternet Hız Testi uygulaması.
 
-This is a very lightweight Speedtest implemented in Javascript, using XMLHttpRequest and Web Workers.
+---
 
-## Try it
-[Take a Speedtest](https://librespeed.org)
+## 🚀 Öne Çıkan Özellikler (TR)
 
-## Compatibility
-All modern browsers are supported: IE11, latest Edge, latest Chrome, latest Firefox, latest Safari.  
-Works with mobile versions too.
+* **Çift Dilli Modern Arayüz (TR / EN):** Varsayılan olarak Türkçe açılır; üst bardan sayfa yenilenmeden anında İngilizce (`EN`) veya Türkçe (`TR`) diline geçilebilir.
+* **Canlı Hız Göstergesi ve Dalga Grafiği:** Yüksek DPI Canvas hız kadranı, gerçek zamanlı İndirme/Yükleme grafiği, Tepe (Peak) hız takibi, `Mbps` / `MB/s` birim dönüşümü ve Çoklu / Tekli akış testi modu.
+* **Bağlantı Kalitesi Analizi:** Ölçülen hız, ping ve jitter değerlerine göre **4K Yayın**, **Görüntülü Görüşme** ve **Çevrimiçi Oyun** uygunluk derecelendirmesi.
+* **Gizlilik ve Güvenlik:** Tek tıkla IP maskeleme (ekran paylaşımı/yayın için), SSRF/IP doğrulama koruması, CSRF korumalı ve `hash_equals` doğrulamalı telemetri yönetim paneli, sıkılaştırılmış CSP ve HTTP güvenlik başlıkları.
+* **PHP 8.3 & Optimize Motor:** Monotonik zamanlayıcı (`performance.now()`), `crypto.getRandomValues` tabanlı hızlı yükleme verisi üretimi, Web Worker bellek sızıntısı koruması ve 12 paralel işçili (`PHP_CLI_SERVER_WORKERS=12`) Codespaces sunucusu.
 
-## Features
-* Download
-* Upload
-* Ping
-* Jitter
-* IP Address, ISP, distance from server (optional)
-* Telemetry (optional)
-* Results sharing (optional)
-* Multiple Points of Test (optional)
+### ☁️ GitHub Codespaces ile Bulutta Çalıştırma
 
-![Screenshot](https://speedtest.fdossena.com/mpot_v6.gif)
+1. Reponun üst kısmındaki **`Code`** → **`Codespaces`** sekmesine tıklayın ve **`Create codespace`** butonuna basın.
+2. Konteyner açıldığında PHP 8.3 sunucusu `8080` portunda otomatik olarak başlar ve önizleme penceresi açılır.
+3. Sunucuyu manuel yeniden başlatmak isterseniz terminalde şu komutu çalıştırabilirsiniz:
+   ```bash
+   bash .devcontainer/start-server.sh
+   ```
 
+---
 
-## Server requirements
-* A reasonably fast web server with Apache 2 (nginx, IIS also supported)
-* PHP 5.4 (other backends also available)
-* MySQL database to store test results (optional, PostgreSQL and SQLite also supported)
-* A fast! internet connection
+## 🌐 English Overview (EN)
 
-## Installation videos
-* [Quick start installation guide for Ubuntu Server 19.04](https://fdossena.com/?p=speedtest/quickstart_v5_ubuntu.frag)
+A modernized, hardened, and optimized self-hosted HTML5 Speedtest powered by the open-source LibreSpeed engine, featuring **Turkish (`TR`)** as primary and **English (`EN`)** as secondary UI language.
 
-## Android app
-A template to build an Android client for your LibreSpeed installation is available [here](https://github.com/librespeed/speedtest-android).
+### Key Highlights
+* **Instant TR / EN Localization & Dark/Light Themes:** Zero external frontend dependencies, responsive glassmorphism UI, `Mbps` / `MB/s` toggle, Multi-Stream vs. Single-Stream diagnostics, IP privacy masking, and local test history.
+* **Security & Stability Hardened:** Strict IP validation (`FILTER_VALIDATE_IP`), SSRF & timeout protection on ISP lookup, non-executable JSON temp caching, CSRF + timing-safe authentication (`hash_equals`) on `results/stats.php`, and strict Content-Security-Policy.
+* **Cloud & Docker Ready:** Pre-configured `.devcontainer/devcontainer.json` for 1-click **GitHub Codespaces** (`PHP 8.3` with 12 parallel workers) and upgraded `php:8.3-apache` `Dockerfile`.
 
-## Docker
-A docker image is available on the [Docker Hub](https://registry.hub.docker.com/r/adolfintel/speedtest), see `doc_docker.md` for more info about it
+## 📄 Lisans / License
 
-## Go backend
-A Go implementation is available in the [`speedtest-go`](https://github.com/librespeed/speedtest-go) repo, maintained by [Maddie Zhan](https://github.com/maddie).
-
-## Node.js backend
-A partial Node.js implementation is available in the `node` branch, developed by [dunklesToast](https://github.com/dunklesToast). It's not recommended to use at the moment.
-
-## Donate
-[![Donate with Liberapay](https://liberapay.com/assets/widgets/donate.svg)](https://liberapay.com/fdossena/donate)  
-[Donate with PayPal](https://www.paypal.me/sineisochronic)  
-
-## License
-Copyright (C) 2016-2022 Federico Dossena
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Lesser General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU Lesser General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/lgpl>.
+GNU Lesser General Public License v3.0 (LGPLv3) — LibreSpeed (Federico Dossena) tabanlıdır.

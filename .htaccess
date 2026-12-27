@@ -1,0 +1,16 @@
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+<IfModule mod_php.c>
+    php_value post_max_size 128M
+    php_value upload_max_filesize 128M
+    php_flag output_buffering Off
+    php_flag zlib.output_compression Off
+</IfModule>
+
+DirectoryIndex index.html index.php
+Options -Indexes

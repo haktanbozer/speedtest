@@ -1,63 +1,61 @@
 <?php
+declare(strict_types=1);
 
-// Disable Compression
+// Disable compression and output buffering for accurate download speed measurement
 @ini_set('zlib.output_compression', 'Off');
 @ini_set('output_buffering', 'Off');
 @ini_set('output_handler', '');
+@set_time_limit(0);
+ignore_user_abort(false);
 
-/**
- * @return int
- */
-function getChunkCount()
+while (ob_get_level() > 0) {
+    @ob_end_clean();
+}
+
+function getChunkCount(): int
 {
-    if (
-        !array_key_exists('ckSize', $_GET)
-        || !ctype_digit($_GET['ckSize'])
-        || (int) $_GET['ckSize'] <= 0
-    ) {
+    $raw = $_GET['ckSize'] ?? null;
+    if (!is_string($raw) || !ctype_digit($raw)) {
         return 4;
     }
 
-    if ((int) $_GET['ckSize'] > 1024) {
-        return 1024;
+    $chunks = (int) $raw;
+    if ($chunks <= 0) {
+        return 4;
     }
 
-    return (int) $_GET['ckSize'];
+    return min($chunks, 1024);
 }
 
-/**
- * @return void
- */
-function sendHeaders()
-{
-    header('HTTP/1.1 200 OK');
-
-    if (isset($_GET['cors'])) {
-        header('Access-Control-Allow-Origin: *');
-        header('Access-Control-Allow-Methods: GET, POST');
-    }
-
-    // Indicate a file download
-    header('Content-Description: File Transfer');
-    header('Content-Type: application/octet-stream');
-    header('Content-Disposition: attachment; filename=random.dat');
-    header('Content-Transfer-Encoding: binary');
-
-    // Cache settings: never cache this request
-    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, s-maxage=0');
-    header('Cache-Control: post-check=0, pre-check=0', false);
-    header('Pragma: no-cache');
+if (isset($_GET['cors'])) {
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Encoding, Content-Type');
 }
 
-// Determine how much data we should send
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, s-maxage=0');
+header('Cache-Control: post-check=0, pre-check=0', false);
+header('Pragma: no-cache');
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+http_response_code(200);
+header('Content-Description: File Transfer');
+header('Content-Type: application/octet-stream');
+header('Content-Disposition: attachment; filename="random.dat"');
+header('Content-Transfer-Encoding: binary');
+
 $chunks = getChunkCount();
+$data = random_bytes(1048576);
 
-// Generate data
-$data = openssl_random_pseudo_bytes(1048576);
-
-// Deliver chunks of 1048576 bytes
-sendHeaders();
 for ($i = 0; $i < $chunks; $i++) {
+    if (connection_aborted() !== 0) {
+        break;
+    }
     echo $data;
     flush();
 }
