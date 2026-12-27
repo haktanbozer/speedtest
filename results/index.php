@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/telemetry_db.php';
 
-error_reporting(0);
-putenv('GDFONTPATH=' . realpath(__DIR__));
+if (function_exists('putenv')) {
+    @putenv('GDFONTPATH=' . realpath(__DIR__));
+}
 
 header('X-Content-Type-Options: nosniff');
 
@@ -185,7 +186,6 @@ function drawImage(array $speedtest, string $lang = 'tr'): void
     header('Content-Type: image/png');
     header('Cache-Control: public, max-age=3600');
     imagepng($im);
-    imagedestroy($im);
 }
 
 $rawId = $_GET['id'] ?? null;

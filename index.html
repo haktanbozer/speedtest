@@ -297,6 +297,53 @@
       margin-top: 0.25rem;
     }
 
+    .server-select-wrap {
+      width: 100%;
+      margin-top: 0.55rem;
+      display: none;
+    }
+
+    .server-select-wrap.visible {
+      display: block;
+    }
+
+    .server-select {
+      width: 100%;
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .share-box {
+      margin-top: 0.85rem;
+      padding: 0.85rem;
+      border-radius: 13px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      display: none;
+      text-align: left;
+      width: 100%;
+    }
+
+    .share-box.visible {
+      display: block;
+    }
+
+    .share-box input {
+      width: 100%;
+      margin-top: 0.4rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+
     .action-row {
       width: 100%;
       display: flex;
@@ -703,6 +750,10 @@
             </div>
           </div>
 
+          <div class="server-select-wrap" id="serverSelectWrap">
+            <select id="serverSelect" class="server-select" aria-label="Test Server" onchange="onManualServerChange(this.value)"></select>
+          </div>
+
           <div class="action-row">
             <button type="button" id="startStopBtn" class="primary-btn" onclick="startStop()">
               Testi Başlat
@@ -710,6 +761,11 @@
             <button type="button" id="copyBtn" class="icon-btn" onclick="copyResultSummary()" title="Kopyala">
               📋 <span id="copyBtnLabel">Kopyala</span>
             </button>
+          </div>
+
+          <div class="share-box" id="shareArea">
+            <div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);" id="lblShareResult">Paylaşım Bağlantısı</div>
+            <input type="text" id="resultsURL" readonly onclick="this.select();copyTextSafe(this.value);" />
           </div>
         </div>
 
@@ -886,7 +942,10 @@
         toastCopied: "Test sonucu panoya kopyalandı!",
         toastNoResult: "Kopyalanacak test sonucu henüz yok.",
         footerNote: "Açık kaynak LibreSpeed motoru üzerine modernize edilmiştir.",
-        failText: "Hata"
+        failText: "Hata",
+        shareLabel: "Paylaşım Bağlantısı",
+        selectingServer: "En yakın sunucu seçiliyor...",
+        noServers: "Uygun test sunucusu bulunamadı"
       },
       en: {
         pageTitle: "Speedtest | Network Performance Analyzer",
@@ -941,7 +1000,10 @@
         toastCopied: "Test summary copied to clipboard!",
         toastNoResult: "Run a test first to copy results.",
         footerNote: "Modernized on top of the open-source LibreSpeed engine.",
-        failText: "Fail"
+        failText: "Fail",
+        shareLabel: "Shareable Result Link",
+        selectingServer: "Selecting best server...",
+        noServers: "No reachable test servers available"
       }
     };
 
@@ -969,6 +1031,8 @@
     let dlSamples = [];
     let ulSamples = [];
     let lastSamplePush = 0;
+    let availableServers = Array.isArray(ENV_CFG.servers) ? ENV_CFG.servers : [];
+    let selectedServerObj = null;
 
     function I(id) {
       return document.getElementById(id);
@@ -1011,6 +1075,48 @@
       }
       if (ENV_CFG.distance) {
         speedtest.setParameter("getIp_ispInfo_distance", ENV_CFG.distance);
+      }
+      if (selectedServerObj) {
+        speedtest.addTestPoints(availableServers);
+        speedtest.setSelectedServer(selectedServerObj);
+      }
+    }
+
+    function initMultiServersIfNeeded() {
+      if (!availableServers || availableServers.length === 0) return;
+      const wrap = I("serverSelectWrap");
+      const sel = I("serverSelect");
+      const btn = I("startStopBtn");
+      btn.disabled = true;
+      I("phaseText").textContent = t("selectingServer");
+
+      const probe = new Speedtest();
+      probe.addTestPoints(availableServers);
+      probe.selectServer(function (best) {
+        sel.textContent = "";
+        if (!best) {
+          I("phaseText").textContent = t("noServers");
+          return;
+        }
+        selectedServerObj = best;
+        availableServers.forEach(function (srv, idx) {
+          if (srv.pingT === -1) return;
+          const opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = srv.name + " (" + Math.round(srv.pingT) + " ms)";
+          if (srv === best) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        wrap.classList.add("visible");
+        btn.disabled = false;
+        updateButtonAndPhase();
+      });
+    }
+
+    function onManualServerChange(idxStr) {
+      const idx = Number(idxStr);
+      if (availableServers[idx]) {
+        selectedServerObj = availableServers[idx];
       }
     }
 
@@ -1085,6 +1191,7 @@
       I("lblHistoryTitle").textContent = t("lblHistoryTitle");
       I("clearHistoryBtn").textContent = t("clearHistory");
       I("footerNote").textContent = t("footerNote");
+      I("lblShareResult").textContent = t("shareLabel");
 
       if (!uiData || !uiData.clientIp) {
         I("ipText").textContent = t("ipWaiting");
@@ -1173,15 +1280,23 @@
         hasFinishedOnce = !aborted;
         if (aborted) {
           uiData = { testState: 5 };
+          I("shareArea").classList.remove("visible");
           resetMetricsUI();
         } else if (uiData) {
           saveTestToHistory(uiData);
+          if (uiData.testId) {
+            const basePath = window.location.href.split("?")[0].replace(/\/[^/]*$/, "");
+            const shareUrl = basePath + "/results/?id=" + encodeURIComponent(uiData.testId) + "&lang=" + currentLang;
+            I("resultsURL").value = shareUrl;
+            I("shareArea").classList.add("visible");
+          }
         }
         updateButtonAndPhase();
         updateVisuals(true);
         renderHistory();
       };
 
+      I("shareArea").classList.remove("visible");
       speedtest.start();
       updateButtonAndPhase();
     }
@@ -1565,6 +1680,36 @@
       }, 2400);
     }
 
+    function fallbackCopyText(text) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) showToast(t("toastCopied"));
+      } catch (e) {}
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          function () {
+            showToast(t("toastCopied"));
+          },
+          function () {
+            fallbackCopyText(text);
+          }
+        );
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
     function copyResultSummary() {
       if (!uiData || (!uiData.dlStatus && !uiData.ulStatus)) {
         showToast(t("toastNoResult"));
@@ -1580,11 +1725,7 @@
           ? "⚡ Speedtest Result\nDownload: " + dl + " | Upload: " + ul + " | Ping: " + ping + " | Jitter: " + jit
           : "⚡ Hız Testi Sonucu\nİndirme: " + dl + " | Yükleme: " + ul + " | Ping: " + ping + " | Jitter: " + jit;
 
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(summary).then(function () {
-          showToast(t("toastCopied"));
-        });
-      }
+      copyTextSafe(summary);
     }
 
     function animationLoop() {
@@ -1602,6 +1743,7 @@
       I("ipText").classList.toggle("masked", ipMasked);
       setUnit(currentUnit);
       setLanguage(currentLang);
+      initMultiServersIfNeeded();
       animationLoop();
     })();
   </script>

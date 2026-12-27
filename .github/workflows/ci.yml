@@ -1,0 +1,128 @@
+name: PHP 8.6 & E2E Cloud Verification
+
+on:
+  push:
+    branches: [master, main, modern-tr-en]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+jobs:
+  php86-and-browser-e2e:
+    name: PHP 8.6 Strict API + Playwright Browser E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.6 with strict extensions
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: gd, pdo_sqlite, mbstring, curl, iconv
+          ini-values: error_reporting=E_ALL, display_errors=On, post_max_size=128M, upload_max_filesize=128M, output_buffering=Off, zlib.output_compression=Off
+          coverage: none
+
+      - name: Lint all PHP files on PHP 8.6
+        run: |
+          php -v
+          find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -d error_reporting=E_ALL -l
+
+      - name: Start multi-worker PHP 8.6 test server
+        run: |
+          rm -f /tmp/php86_errors.log /tmp/test_telemetry.sqlite
+          PASSWORD="StrongTestSecret123" \
+          SQLITE_DB_FILE="/tmp/test_telemetry.sqlite" \
+          PHP_CLI_SERVER_WORKERS=8 \
+          nohup php \
+            -d error_reporting=32767 \
+            -d log_errors=1 \
+            -d display_errors=0 \
+            -d error_log=/tmp/php86_errors.log \
+            -d post_max_size=128M \
+            -d upload_max_filesize=128M \
+            -d output_buffering=Off \
+            -d zlib.output_compression=Off \
+            -S 127.0.0.1:8080 -t . >/tmp/php86_stdout.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/backend/empty.php >/dev/null; then
+              echo "PHP 8.6 server listening on 127.0.0.1:8080"
+              break
+            fi
+            sleep 0.5
+          done
+
+      - name: Run PHP 8.6 Runtime, Security, GD Image & Zero-Deprecation Suite
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8080
+          PHP_SERVER_ERROR_LOG: /tmp/php86_errors.log
+        run: php -d error_reporting=E_ALL tests/verify_php86_api.php
+
+      - name: Set up Node.js & Playwright Chromium
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright & Run Live Headless Browser Speedtest E2E
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8080
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/e2e_browser.mjs
+
+      - name: Final check of PHP 8.6 server error log after Browser E2E
+        run: |
+          if [ -f /tmp/php86_errors.log ]; then
+            if grep -Ei "\b(Deprecated|Warning|Notice|Fatal error|Parse error|Uncaught)\b" /tmp/php86_errors.log; then
+              echo "Found PHP 8.6 errors during E2E test!"
+              exit 1
+            fi
+          fi
+          echo "Zero PHP 8.6 errors/deprecations confirmed after full browser E2E run."
+
+  docker-php86-smoke:
+    name: Docker & Codespaces PHP 8.6 Container Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Codespaces Devcontainer Image (PHP 8.6 CLI)
+        run: |
+          docker build -t speedtest-devcontainer:php86 -f .devcontainer/Dockerfile .devcontainer
+          docker run --rm speedtest-devcontainer:php86 php -v | grep "PHP 8.6"
+
+      - name: Build & Verify Standalone Docker Container (php:8.6-apache)
+        run: |
+          docker build -t speedtest-apache:php86 .
+          docker run -d --name st-standalone -p 8088:80 -e TELEMETRY=true -e PASSWORD=DockerSecret123 -e TITLE="Bulut Hız Testi" speedtest-apache:php86
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8088/backend/empty.php >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec st-standalone php -v | grep "PHP 8.6"
+          HEADERS=$(curl -sSI http://127.0.0.1:8088/)
+          echo "$HEADERS" | grep -i "X-Content-Type-Options: nosniff"
+          echo "$HEADERS" | grep -i "X-Frame-Options: SAMEORIGIN"
+          curl -fsS http://127.0.0.1:8088/ | grep "Bulut Hız Testi"
+          curl -fsS "http://127.0.0.1:8088/backend/getIP.php?lang=tr" | grep "processedString"
+          curl -fsS "http://127.0.0.1:8088/backend/garbage.php?ckSize=1" -o /tmp/g.bin
+          BYTES=$(wc -c < /tmp/g.bin | tr -d ' ')
+          test "$BYTES" -eq 1048576
+          docker rm -f st-standalone
+
+      - name: Verify Frontend Multi-Server Mode Container
+        run: |
+          docker run -d --name st-frontend -p 8089:80 -e MODE=frontend -e TITLE="Çoklu Sunucu Testi" speedtest-apache:php86
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8089/ >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8089/ | grep "__SPEEDTEST_ENV__"
+          docker rm -f st-frontend

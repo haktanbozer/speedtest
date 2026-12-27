@@ -1,12 +1,14 @@
 {
-  "name": "Hız Testi / Speedtest (PHP 8.3)",
-  "image": "mcr.microsoft.com/devcontainers/php:1-8.3-bookworm",
+  "name": "Hız Testi / Speedtest (PHP 8.6)",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
   "postCreateCommand": "chmod +x .devcontainer/start-server.sh",
   "postStartCommand": "bash .devcontainer/start-server.sh",
   "forwardPorts": [8080],
   "portsAttributes": {
     "8080": {
-      "label": "Hız Testi / Speedtest",
+      "label": "Hız Testi / Speedtest (PHP 8.6)",
       "onAutoForward": "openPreview"
     }
   },
