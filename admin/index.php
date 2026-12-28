@@ -625,10 +625,13 @@ dl.d{display:grid;grid-template-columns:130px 1fr;gap:.35rem .8rem;font-size:.83
 <dialog id="detailDlg"><div class="row-between"><strong><?= e(t('details')) ?></strong><button type="button" class="btn sm" onclick="this.closest('dialog').close()"><?= e(t('close')) ?></button></div><dl class="d" id="detailBody"></dl><pre id="detailLog"></pre></dialog>
 <?php endif; ?>
 <script>
-window.__ADMIN__=<?= json_encode($jsData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 (function(){
   var b=document.getElementById('themeBtn');
-  if(b)b.addEventListener('click',function(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('st_theme_v2',n);}catch(e){}drawChart();});
+  if(b)b.addEventListener('click',function(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('st_theme_v2',n);}catch(e){}if(typeof drawChart==='function')drawChart();});
+})();
+<?php if ($authed): ?>
+window.__ADMIN__=<?= json_encode($jsData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+(function(){
   var all=document.getElementById('selAll');
   if(all)all.addEventListener('change',function(){document.querySelectorAll('.rowSel').forEach(function(c){c.checked=all.checked;});});
 })();
@@ -650,6 +653,7 @@ function drawChart(){
   [['avg_dl',ok],['avg_ul',cs.getPropertyValue('--warn').trim()]].forEach(function(s){x.beginPath();x.strokeStyle=s[1];x.lineWidth=2*dp;d.forEach(function(r,i){var px=pl+i*bw+bw/2,py=pt+ph-ph*r[s[0]]/mx;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);});x.stroke();});
 }
 drawChart();window.addEventListener('resize',drawChart);
+<?php endif; ?>
 </script>
 </body>
 </html>
