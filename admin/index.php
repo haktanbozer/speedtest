@@ -7,7 +7,7 @@ require_once __DIR__ . '/admin_db.php';
 
 /* ------------------------------------------------------------------ helpers */
 
-function e(mixed $v): string
+function e($v): string
 {
     return htmlspecialchars((string) ($v ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
@@ -51,12 +51,12 @@ function sendAdminHeaders(): void
     header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'");
 }
 
-function fmtNum(mixed $v): string
+function fmtNum($v): string
 {
     return is_numeric($v) ? number_format((float) $v, 2, '.', '') : e($v === null || $v === '' ? '—' : $v);
 }
 
-function fmtTime(mixed $ts): string
+function fmtTime($ts): string
 {
     return is_numeric($ts) && (int) $ts > 0 ? date('Y-m-d H:i:s', (int) $ts) : '—';
 }
@@ -124,7 +124,7 @@ if (isset($_GET['lang']) && in_array($_GET['lang'], ['tr', 'en'], true)) {
     $lang = 'en';
 }
 
-function t(string $key, mixed ...$args): string
+function t(string $key, ...$args): string
 {
     global $TX, $lang;
     $s = $TX[$lang][$key] ?? $TX['tr'][$key] ?? $key;
@@ -154,7 +154,7 @@ try {
     ensureAdminSchema($pdo, $dbType);
     $seeded = ensureInitialAdminSeeded($pdo);
     $secret = getInstallSecret($pdo);
-} catch (Throwable) {
+} catch (Throwable $ignored) {
     http_response_code(503);
     renderShell(false, null, static function (): void {
         echo '<div class="alert">' . e(t('db_error')) . '</div>';
@@ -252,7 +252,7 @@ if ($method === 'POST') {
         $formError = t('csrf_fail');
     } else {
         $errMap = ['wrong_current', 'bad_username', 'weak_password', 'exists', 'self_delete', 'last_admin'];
-        $redirect = static function (string $tab, string $flash, int $n = 0): never {
+        $redirect = static function (string $tab, string $flash, int $n = 0) {
             header('Location: ' . selfUrl(['tab' => $tab, 'flash' => $flash, 'n' => $n]), true, 303);
             exit;
         };

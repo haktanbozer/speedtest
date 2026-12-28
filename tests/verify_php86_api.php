@@ -2,8 +2,22 @@
 declare(strict_types=1);
 
 /**
- * Comprehensive PHP 8.6 Live Runtime, Security, Telemetry & Zero-Deprecation Verifier
+ * Comprehensive Live Runtime, Security, Telemetry & Zero-Deprecation Verifier (PHP 7.4 - 8.6)
  */
+
+// PHP 7.4 lacks these string helpers (test-only polyfills; application code does not need them)
+if (!function_exists('str_contains')) {
+    function str_contains(string $haystack, string $needle): bool
+    {
+        return $needle === '' || strpos($haystack, $needle) !== false;
+    }
+}
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool
+    {
+        return strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
 
 $baseUrl = getenv('TEST_BASE_URL') ?: 'http://127.0.0.1:8080';
 $errorLogFile = getenv('PHP_SERVER_ERROR_LOG') ?: '/tmp/php86_errors.log';
@@ -122,7 +136,7 @@ assertCond($rJsonMissing['body'] === '{}', 'results/json.php returns single clea
 foreach (['tr', 'en'] as $imgLang) {
     $rPng = httpRequest('GET', '/results/index.php?id=' . rawurlencode($testId) . '&lang=' . $imgLang);
     assertCond($rPng['status'] === 200, "results/index.php?lang={$imgLang} returns HTTP 200");
-    assertCond(str_starts_with($rPng['body'], "\x89PNG\r\n\x1a\n"), "results/index.php?lang={$imgLang} outputs valid PNG binary without PHP 8.6 deprecation");
+    assertCond(str_starts_with($rPng['body'], "\x89PNG\r\n\x1a\n"), "results/index.php?lang={$imgLang} outputs valid PNG binary without deprecations");
     $gdCheck = imagecreatefromstring($rPng['body']);
     assertCond($gdCheck !== false && imagesx($gdCheck) === 500 && imagesy($gdCheck) === 286, "results/index.php?lang={$imgLang} renders 500x286 GD image cleanly");
 }
@@ -266,14 +280,14 @@ foreach (['docker/standalone.php', 'docker/frontend.php'] as $dockerEntry) {
     assertCond(!str_contains($out, '<script>alert("xss")</script>') && str_contains($out, '\u003Cscript\u003E'), "{$dockerEntry} neutralizes XSS payloads in environment variables");
 }
 
-// 7. Assert ZERO PHP 8.6 warnings, notices, or deprecations in server error log
+// 7. Assert ZERO PHP warnings, notices, or deprecations in server error log
 if (file_exists($errorLogFile)) {
     $errContents = trim((string) file_get_contents($errorLogFile));
     // Filter out built-in PHP CLI server connection logs ("[200]: GET ..." or "Accepted"/"Closing")
     $realErrors = array_filter(explode("\n", $errContents), static function (string $line): bool {
         return preg_match('/\b(Deprecated|Warning|Notice|Fatal error|Parse error|Uncaught)\b/i', $line) === 1;
     });
-    assertCond(count($realErrors) === 0, 'Zero PHP 8.6 deprecations, warnings, notices, or errors in server log' . (count($realErrors) ? ': ' . implode(' | ', $realErrors) : ''));
+    assertCond(count($realErrors) === 0, 'Zero PHP deprecations, warnings, notices, or errors in server log' . (count($realErrors) ? ': ' . implode(' | ', $realErrors) : ''));
 }
 
-echo "\nALL PHP 8.6 API, SECURITY & CONSISTENCY CHECKS PASSED!\n";
+echo "\nALL PHP " . PHP_VERSION . " API, SECURITY & CONSISTENCY CHECKS PASSED!\n";

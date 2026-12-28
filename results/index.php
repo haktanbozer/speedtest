@@ -22,7 +22,7 @@ function tryFont(string $name): ?string
     return null;
 }
 
-function formatImgMetric(mixed $d): string
+function formatImgMetric($d): string
 {
     $num = (float) $d;
     if ($num < 10) {

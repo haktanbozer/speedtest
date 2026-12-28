@@ -5,7 +5,10 @@ require_once __DIR__ . '/idObfuscation.php';
 
 define('TELEMETRY_SETTINGS_FILE', __DIR__ . '/telemetry_settings.php');
 
-function getPdo(): PDO|false
+/**
+ * @return PDO|false
+ */
+function getPdo()
 {
     if (!file_exists(TELEMETRY_SETTINGS_FILE) || !is_readable(TELEMETRY_SETTINGS_FILE)) {
         return false;
@@ -73,7 +76,7 @@ function getPdo(): PDO|false
 
             return new PDO($dsn, $PostgreSql_username, $PostgreSql_password, $pdoOptions);
         }
-    } catch (Throwable) {
+    } catch (Throwable $ignored) {
         return false;
     }
 
@@ -91,6 +94,9 @@ function isObfuscationEnabled(): bool
     return isset($enable_id_obfuscation) && $enable_id_obfuscation === true;
 }
 
+/**
+ * @return string|false
+ */
 function insertSpeedtestUser(
     string $ip,
     string $ispinfo,
@@ -102,7 +108,7 @@ function insertSpeedtestUser(
     string $ping,
     string $jitter,
     string $log
-): string|false {
+) {
     $pdo = getPdo();
     if (!($pdo instanceof PDO)) {
         return false;
@@ -116,7 +122,7 @@ function insertSpeedtestUser(
         );
         $stmt->execute([$ip, $ispinfo, $extra, $ua, $lang, $dl, $ul, $ping, $jitter, $log]);
         $id = $pdo->lastInsertId();
-    } catch (Throwable) {
+    } catch (Throwable $ignored) {
         return false;
     }
 
@@ -131,7 +137,11 @@ function insertSpeedtestUser(
     return (string) $id;
 }
 
-function getSpeedtestUserById(int|string $id): array|null|false
+/**
+ * @param int|string $id
+ * @return array|null|false null when not found, false on database errors
+ */
+function getSpeedtestUserById($id)
 {
     $pdo = getPdo();
     if (!($pdo instanceof PDO)) {
@@ -161,7 +171,7 @@ function getSpeedtestUserById(int|string $id): array|null|false
         $stmt->bindValue(':id', $numericId, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    } catch (Throwable) {
+    } catch (Throwable $ignored) {
         return false;
     }
 
@@ -177,7 +187,10 @@ function getSpeedtestUserById(int|string $id): array|null|false
     return $row;
 }
 
-function getLatestSpeedtestUsers(): array|false
+/**
+ * @return array|false
+ */
+function getLatestSpeedtestUsers()
 {
     $pdo = getPdo();
     if (!($pdo instanceof PDO)) {
@@ -199,7 +212,7 @@ function getLatestSpeedtestUsers(): array|false
                 $rows[$i]['id_formatted'] = obfuscateId((int) $row['id']) . ' (id: ' . $row['id'] . ')';
             }
         }
-    } catch (Throwable) {
+    } catch (Throwable $ignored) {
         return false;
     }
 

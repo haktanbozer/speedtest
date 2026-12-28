@@ -35,15 +35,15 @@ function ensureAdminSchema(PDO $pdo, string $dbType): void
     try {
         $pdo->query('SELECT 1 FROM speedtest_admin_meta LIMIT 1')->fetchAll();
         return;
-    } catch (Throwable) {
+    } catch (Throwable $ignored) {
         // tables missing: create them below
     }
 
-    $pk = match ($dbType) {
+    $pkByDbType = [
         'mysql' => 'INT NOT NULL AUTO_INCREMENT PRIMARY KEY',
         'postgresql' => 'SERIAL PRIMARY KEY',
-        default => 'INTEGER PRIMARY KEY AUTOINCREMENT',
-    };
+    ];
+    $pk = $pkByDbType[$dbType] ?? 'INTEGER PRIMARY KEY AUTOINCREMENT';
     $engine = $dbType === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
     $inlineIndex = $dbType === 'mysql' ? ', INDEX idx_st_login_ip_time (ip_address, attempted_at)' : '';
 
@@ -101,7 +101,7 @@ function getInstallSecret(PDO $pdo): string
         $ins = $pdo->prepare("INSERT INTO speedtest_admin_meta (meta_key, meta_value) VALUES ('install_secret', :v)");
         $ins->execute([':v' => $secret]);
         return $secret;
-    } catch (Throwable) {
+    } catch (Throwable $ignored) {
         $select->execute();
         $value = $select->fetchColumn();
         return is_string($value) && $value !== '' ? $value : $secret;
@@ -116,7 +116,7 @@ function hashAdminPassword(string $plain): string
 
 function verifyStoredHash(string $plain, string $stored): bool
 {
-    if (str_starts_with($stored, 'pbkdf2_sha256$')) {
+    if (strpos($stored, 'pbkdf2_sha256$') === 0) {
         $parts = explode('$', $stored);
         if (count($parts) !== 4) {
             return false;
@@ -143,11 +143,11 @@ function verifyAndUpgradePassword(PDO $pdo, int $adminId, string $plain, string 
         return false;
     }
     $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
-    if (str_starts_with($storedHash, 'pbkdf2_sha256$') || password_needs_rehash($storedHash, $algo)) {
+    if (strpos($storedHash, 'pbkdf2_sha256$') === 0 || password_needs_rehash($storedHash, $algo)) {
         try {
             $upd = $pdo->prepare('UPDATE speedtest_admins SET password_hash = :h, updated_at = :t WHERE id = :id');
             $upd->execute([':h' => hashAdminPassword($plain), ':t' => time(), ':id' => $adminId]);
-        } catch (Throwable) {
+        } catch (Throwable $ignored) {
             // upgrade is best-effort
         }
     }
@@ -198,7 +198,7 @@ function ensureInitialAdminSeeded(PDO $pdo): bool
         $now = time();
         $ins = $pdo->prepare('INSERT INTO speedtest_admins (username, password_hash, created_at, updated_at) VALUES (:u, :h, :c, :c2)');
         $ins->execute([':u' => $user, ':h' => $hash, ':c' => $now, ':c2' => $now]);
-    } catch (Throwable) {
+    } catch (Throwable $ignored) {
         // concurrent seeding race: treat as seeded if a row exists now
     }
     return (int) $pdo->query('SELECT COUNT(*) FROM speedtest_admins')->fetchColumn() > 0;
@@ -439,7 +439,7 @@ function extractIspName(?string $rawIspJson): string
     return trim($isp);
 }
 
-function numOrNull(mixed $v): ?float
+function numOrNull($v): ?float
 {
     return is_string($v) && is_numeric($v) ? (float) $v : (is_int($v) || is_float($v) ? (float) $v : null);
 }
@@ -677,7 +677,7 @@ function cleanupSpeedtestRecords(PDO $pdo, string $dbType, string $mode, int $da
     return 0;
 }
 
-function csvSafeCell(mixed $v): string
+function csvSafeCell($v): string
 {
     $s = (string) ($v ?? '');
     if ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
@@ -686,7 +686,10 @@ function csvSafeCell(mixed $v): string
     return '"' . str_replace('"', '""', str_replace(["\r\n", "\r", "\n"], ' ', $s)) . '"';
 }
 
-function streamCsvExport(PDO $pdo, string $dbType, string $query, string $dateFrom, string $dateTo): never
+/**
+ * Streams the export and ends the request.
+ */
+function streamCsvExport(PDO $pdo, string $dbType, string $query, string $dateFrom, string $dateTo)
 {
     [$where, $params] = buildRecordFilter($dbType, $query, $dateFrom, $dateTo);
     header('Content-Type: text/csv; charset=utf-8');

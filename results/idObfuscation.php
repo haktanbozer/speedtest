@@ -37,12 +37,18 @@ function obfdeobf(int $id, bool $dec): int
     return $id ^ $salt;
 }
 
-function obfuscateId(int|string $id): string
+/**
+ * @param int|string $id
+ */
+function obfuscateId($id): string
 {
     return str_pad(base_convert((string) obfdeobf(((int) $id) + 1, false), 10, 36), 7, '0', STR_PAD_LEFT);
 }
 
-function deobfuscateId(int|string $id): int
+/**
+ * @param int|string $id
+ */
+function deobfuscateId($id): int
 {
     $clean = strtolower(trim((string) $id));
     if (!preg_match('/^[0-9a-z]{1,10}$/', $clean)) {

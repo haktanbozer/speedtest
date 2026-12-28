@@ -21,7 +21,7 @@ if (is_string($serversFile) && is_readable($serversFile)) {
     if (is_string($rawServers) && $rawServers !== '') {
         $decoded = json_decode($rawServers, true);
         if (is_array($decoded)) {
-            $servers = array_values(array_filter($decoded, static function (mixed $item): bool {
+            $servers = array_values(array_filter($decoded, static function ($item): bool {
                 return is_array($item)
                     && isset($item['name'], $item['server'], $item['dlURL'], $item['ulURL'], $item['pingURL'], $item['getIpURL'])
                     && is_string($item['name'])

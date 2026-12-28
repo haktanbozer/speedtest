@@ -27,7 +27,7 @@ if ($method !== 'POST') {
     exit;
 }
 
-function sanitizeBoundedString(mixed $val, int $maxBytes): string
+function sanitizeBoundedString($val, int $maxBytes): string
 {
     if (!is_string($val)) {
         return '';
@@ -35,7 +35,7 @@ function sanitizeBoundedString(mixed $val, int $maxBytes): string
     return mb_strcut($val, 0, $maxBytes, 'UTF-8');
 }
 
-function sanitizeMetric(mixed $val): string
+function sanitizeMetric($val): string
 {
     if (!is_string($val) && !is_numeric($val)) {
         return '0.00';

@@ -7,10 +7,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
         libfreetype6-dev \
         libjpeg62-turbo-dev \
+        libonig-dev \
         libpng-dev \
         libsqlite3-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" iconv gd pdo_sqlite \
+    && docker-php-ext-install -j"$(nproc)" iconv gd mbstring pdo_sqlite \
     && rm -rf /var/lib/apt/lists/*
 
 RUN { \

@@ -83,6 +83,43 @@ jobs:
           fi
           echo "Zero PHP 8.6 errors/deprecations confirmed after full browser E2E run."
 
+  php-compat:
+    name: PHP ${{ matrix.php }} Compatibility (Lint + API Suite)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, pdo_sqlite, mbstring, curl, iconv
+          coverage: none
+
+      - name: Lint all PHP files
+        run: find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -d error_reporting=-1 -l
+
+      - name: Run live API, security & zero-deprecation suite
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8080
+          PHP_SERVER_ERROR_LOG: /tmp/php_errors.log
+          SQLITE_DB_FILE: /tmp/test_telemetry.sqlite
+          PASSWORD: StrongTestSecret123
+          PHP_CLI_SERVER_WORKERS: 8
+        run: |
+          nohup php -d error_reporting=-1 -d log_errors=1 -d display_errors=0 \
+            -d error_log=/tmp/php_errors.log -S 127.0.0.1:8080 -t . >/tmp/php_stdout.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/backend/empty.php >/dev/null && break
+            sleep 0.5
+          done
+          php -d error_reporting=-1 tests/verify_php86_api.php
+
   docker-php86-smoke:
     name: Docker & Codespaces PHP 8.6 Container Smoke Test
     runs-on: ubuntu-latest
@@ -94,6 +131,7 @@ jobs:
         run: |
           docker build -t speedtest-devcontainer:php86 -f .devcontainer/Dockerfile .devcontainer
           docker run --rm speedtest-devcontainer:php86 php -v | grep "PHP 8.6"
+          docker run --rm speedtest-devcontainer:php86 php -m | grep -x mbstring
 
       - name: Build & Verify Standalone Docker Container (php:8.6-apache)
         run: |
@@ -117,6 +155,10 @@ jobs:
           curl -fsS "http://127.0.0.1:8088/backend/garbage.php?ckSize=1" -o /tmp/g.bin
           BYTES=$(wc -c < /tmp/g.bin | tr -d ' ')
           test "$BYTES" -eq 1048576
+          # Telemetry insert and admin login need mbstring, which php:8.6 images do not bundle
+          curl -fsS -d "dl=100&ul=50&ping=5&jitter=1" http://127.0.0.1:8088/results/telemetry.php | grep "^id "
+          CSRF=$(curl -fsS -c /tmp/admin.jar http://127.0.0.1:8088/admin/ | grep -oE 'csrf_token" value="[a-f0-9]{64}' | grep -oE '[a-f0-9]{64}$')
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/admin.jar -d "csrf_token=$CSRF&username=admin&password=DockerSecret123" 'http://127.0.0.1:8088/admin/?op=login')" = "303"
           docker rm -f st-standalone
 
       - name: Verify Frontend Multi-Server Mode Container

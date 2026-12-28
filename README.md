@@ -1,8 +1,8 @@
-# ⚡ Hız Testi (Modern Speedtest — TR / EN · PHP 8.6)
+# ⚡ Hız Testi (Modern Speedtest — TR / EN · PHP 7.4 – 8.6)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/haktanbozer/speedtest)
 
-Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında çalıştırabileceğiniz; **Türkçe (birincil)** ve **İngilizce (ikincil)** dil destekli, **PHP 8.6** uyumlu, güvenli HTML5 İnternet Hız Testi uygulaması.
+Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında çalıştırabileceğiniz; **Türkçe (birincil)** ve **İngilizce (ikincil)** dil destekli, **PHP 7.4 – 8.6** uyumlu, güvenli HTML5 İnternet Hız Testi uygulaması.
 
 ## 🚀 Özellikler (TR)
 
@@ -10,7 +10,7 @@ Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında çalıştırabilec
 * **Kararlılık Testi** (`stability.html`): ping, jitter ve paket kaybı izleme, CSV indirme.
 * **Telemetri + paylaşılabilir sonuç kartı** (`results/`), gizlilik politikası penceresi.
 * **Veritabanı destekli Yönetim Paneli** (`admin/`): aşağıya bakın.
-* PHP 8.6, SSRF/IP doğrulaması, sıkı CSP ve güvenlik başlıkları, GitHub Actions ile PHP 8.6 + Playwright uçtan uca testi.
+* **PHP 7.4 – 8.6** uyumlu (gerekli eklentiler: `mbstring`, `gd`, `pdo` ve veritabanınızın PDO sürücüsü; güvenlik güncellemesi alan bir PHP 8 sürümü önerilir), SSRF/IP doğrulaması, sıkı CSP ve güvenlik başlıkları, GitHub Actions ile PHP 8.6 + Playwright uçtan uca testi.
 
 ### 🔐 Yönetim Paneli (`/admin/`)
 
@@ -44,7 +44,7 @@ docker run -d -p 8080:80 -e TELEMETRY=true -e ADMIN_USER=admin -e ADMIN_PASSWORD
 
 ## 🌐 English Overview
 
-A modernized, hardened self-hosted HTML5 speed test on the LibreSpeed engine, verified on **PHP 8.6**, with **Turkish (`TR`)** as primary and **English (`EN`)** as secondary UI language.
+A modernized, hardened self-hosted HTML5 speed test on the LibreSpeed engine, compatible with **PHP 7.4 – 8.6** (requires `mbstring`, `gd`, `pdo` and your database's PDO driver; a PHP 8 release that still gets security updates is recommended), with **Turkish (`TR`)** as primary and **English (`EN`)** as secondary UI language.
 
 * Bilingual UI, dark/light themes, unit and stream-mode switches, live chart, quality insights, IP masking, local history, **Stability Test** (ping / jitter / packet loss + CSV).
 * Telemetry with shareable result cards, privacy-policy dialog.
