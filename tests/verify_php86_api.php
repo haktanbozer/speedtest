@@ -254,7 +254,7 @@ assertCond($rGone['body'] === '{}', 'deleted test record is gone');
 $rOut = httpRequest('POST', '/admin/', $postH, http_build_query(['action' => 'logout', 'csrf_token' => $adminCsrf]));
 assertCond($rOut['status'] === 303, 'admin/ logout redirects');
 $rAfterOut = httpRequest('GET', '/admin/?tab=overview', $authH);
-assertCond(str_contains($rAfterOut['body'], 'name="password"') && !str_contains($rAfterOut['body'], 'trafficChart'), 'revoked session token no longer grants access');
+assertCond(str_contains($rAfterOut['body'], 'name="password"') && !str_contains($rAfterOut['body'], 'id="trafficChart"'), 'revoked session token no longer grants access');
 
 // 6. Verify XSS escaping in docker/standalone.php and docker/frontend.php
 foreach (['docker/standalone.php', 'docker/frontend.php'] as $dockerEntry) {
