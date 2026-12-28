@@ -396,11 +396,13 @@ function dlTest(done) {
   let bonusT = 0;
   let graceTimeDone = false;
   let failed = false;
-  xhr = [];
+  const streams = [];
+  xhr = streams;
 
   const testStream = function (i, delay) {
     setTimeout(function () {
-      if (testState !== 1) return;
+      // clearRequests() replaces xhr, so a retry that was already scheduled must not revive a finished phase
+      if (testState !== 1 || xhr !== streams) return;
       tverb("dl stream started " + i + " delay " + delay);
       let prevLoaded = 0;
       const x = new XMLHttpRequest();
@@ -508,11 +510,12 @@ function ulTest(done) {
     let bonusT = 0;
     let graceTimeDone = false;
     let failed = false;
-    xhr = [];
+    const streams = [];
+    xhr = streams;
 
     const testStream = function (i, delay) {
       setTimeout(function () {
-        if (testState !== 3) return;
+        if (testState !== 3 || xhr !== streams) return;
         let prevLoaded = 0;
         const x = new XMLHttpRequest();
         xhr[i] = x;

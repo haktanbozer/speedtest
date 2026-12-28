@@ -39,6 +39,8 @@ async function runWorker(file, settings, timeoutMs) {
       new Promise((resolve) => {
         const worker = new Worker(file);
         const samples = [];
+        const errors = [];
+        worker.onerror = (e) => errors.push(e.message);
         const started = performance.now();
         const poll = setInterval(() => worker.postMessage("status"), 50);
         worker.onmessage = (e) => {
@@ -48,7 +50,7 @@ async function runWorker(file, settings, timeoutMs) {
           if (data.testState >= 4 || elapsed > timeoutMs) {
             clearInterval(poll);
             worker.terminate();
-            resolve({ data, samples, elapsed });
+            resolve({ data, samples, elapsed, errors });
           }
         };
         worker.postMessage("start " + JSON.stringify(settings));
@@ -69,7 +71,7 @@ try {
     runWorker("stability_worker.js", { url_ping: "/slows-down", duration: 10, ping_interval: 5 }, 15000),
     runWorker(
       "speedtest_worker.js",
-      { ...short, test_order: "PDU", url_ping: "/dead-ping", url_dl: unreachable, url_ul: unreachable },
+      { ...short, test_order: "P_D_U_", url_ping: "/dead-ping", url_dl: unreachable, url_ul: unreachable },
       20000
     ),
     runWorker("speedtest_worker.js", { test_order: "P", url_ping: "/recovers" }, 15000)
@@ -80,6 +82,7 @@ try {
   check(late.length >= 5 && lateMin >= 140, `stability test sees a slowdown after ${FAST_PINGS} pings (${late.length} samples, min ${lateMin} ms)`);
 
   check(dead.data.testState === 4, `speedtest finishes when the connection is lost (${Math.round(dead.elapsed)} ms)`);
+  check(dead.errors.length === 0, `late stream retries do not crash the worker (${dead.errors[0] || "no errors"})`);
   check(hits["/dead-ping"] <= 10, `ping retries are bounded (${hits["/dead-ping"]} requests)`);
   check(
     [dead.data.pingStatus, dead.data.dlStatus, dead.data.ulStatus].every((v) => v === "Fail"),
