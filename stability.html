@@ -800,7 +800,7 @@
         workerSettings.url_ping = joinServerUrl(selectedServer.server, selectedServer.pingURL);
       }
 
-      const currentWorker = new Worker("stability_worker.js?v=2.0");
+      const currentWorker = new Worker("stability_worker.js?v=2.1");
       worker = currentWorker;
       worker.onmessage = function (e) {
         if (worker !== currentWorker) return;

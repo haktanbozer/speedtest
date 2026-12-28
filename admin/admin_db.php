@@ -5,9 +5,36 @@ require_once __DIR__ . '/../results/telemetry_db.php';
 require_once __DIR__ . '/../backend/getIP_util.php';
 
 const ADMIN_LOCK_THRESHOLD = 5;
+const ADMIN_USER_LOCK_THRESHOLD = 20;
 const ADMIN_LOCK_WINDOW = 900;
+const ADMIN_KNOWN_IP_TTL = 30 * 86400;
 const ADMIN_SESSION_TTL = 43200;
 const ADMIN_DUMMY_HASH = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+
+/**
+ * Fetches a single row and closes the cursor. On SQLite an open cursor keeps a read snapshot, and a later
+ * write on the same connection then fails at once with "database is locked" if another request wrote meanwhile.
+ *
+ * @return array<string,mixed>|null
+ */
+function fetchOneRow(PDOStatement $stmt): ?array
+{
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    $stmt->closeCursor();
+    return is_array($row) ? $row : null;
+}
+
+/**
+ * Same as fetchOneRow() for the first column; false when there is no row.
+ *
+ * @return mixed
+ */
+function fetchOneValue(PDOStatement $stmt)
+{
+    $value = $stmt->fetchColumn();
+    $stmt->closeCursor();
+    return $value;
+}
 
 /**
  * Loads every variable defined in results/telemetry_settings.php.
@@ -45,7 +72,7 @@ function ensureAdminSchema(PDO $pdo, string $dbType): void
     ];
     $pk = $pkByDbType[$dbType] ?? 'INTEGER PRIMARY KEY AUTOINCREMENT';
     $engine = $dbType === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
-    $inlineIndex = $dbType === 'mysql' ? ', INDEX idx_st_login_ip_time (ip_address, attempted_at)' : '';
+    $inlineIndex = $dbType === 'mysql' ? ', INDEX idx_st_login_ip_time (ip_address, attempted_at), INDEX idx_st_login_user_time (username, attempted_at)' : '';
 
     $statements = [
         "CREATE TABLE IF NOT EXISTS speedtest_admins (
@@ -85,6 +112,7 @@ function ensureAdminSchema(PDO $pdo, string $dbType): void
     }
     if ($dbType !== 'mysql') {
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_st_login_ip_time ON speedtest_login_attempts (ip_address, attempted_at)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_st_login_user_time ON speedtest_login_attempts (username, attempted_at)');
     }
 }
 
@@ -92,7 +120,7 @@ function getInstallSecret(PDO $pdo): string
 {
     $select = $pdo->prepare("SELECT meta_value FROM speedtest_admin_meta WHERE meta_key = 'install_secret'");
     $select->execute();
-    $value = $select->fetchColumn();
+    $value = fetchOneValue($select);
     if (is_string($value) && $value !== '') {
         return $value;
     }
@@ -103,7 +131,7 @@ function getInstallSecret(PDO $pdo): string
         return $secret;
     } catch (Throwable $ignored) {
         $select->execute();
-        $value = $select->fetchColumn();
+        $value = fetchOneValue($select);
         return is_string($value) && $value !== '' ? $value : $secret;
     }
 }
@@ -204,26 +232,58 @@ function ensureInitialAdminSeeded(PDO $pdo): bool
     return (int) $pdo->query('SELECT COUNT(*) FROM speedtest_admins')->fetchColumn() > 0;
 }
 
-function getLockoutRemainingSeconds(PDO $pdo, string $ip): int
+/**
+ * Seconds until the oldest of the newest $threshold failures leaves the lock window (0 = not locked).
+ *
+ * @param array<string,mixed> $params
+ */
+function failureLockSeconds(PDO $pdo, string $condition, array $params, int $threshold): int
 {
     $stmt = $pdo->prepare(
         'SELECT attempted_at FROM speedtest_login_attempts
-         WHERE ip_address = :ip AND success = 0 AND attempted_at >= :since
-         ORDER BY attempted_at DESC LIMIT ' . ADMIN_LOCK_THRESHOLD
+         WHERE ' . $condition . ' AND success = 0 AND attempted_at >= :since
+         ORDER BY attempted_at DESC LIMIT ' . $threshold
     );
-    $stmt->execute([':ip' => $ip, ':since' => time() - ADMIN_LOCK_WINDOW]);
+    $stmt->execute($params + [':since' => time() - ADMIN_LOCK_WINDOW]);
     $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
-    if (count($rows) < ADMIN_LOCK_THRESHOLD) {
+    if (count($rows) < $threshold) {
         return 0;
     }
-    $oldest = (int) $rows[ADMIN_LOCK_THRESHOLD - 1];
-    return max(1, $oldest + ADMIN_LOCK_WINDOW - time());
+    return max(1, (int) $rows[$threshold - 1] + ADMIN_LOCK_WINDOW - time());
 }
 
-function recordLoginAttempt(PDO $pdo, string $ip, string $username, bool $success): void
+/**
+ * Locks by IP, and by username across all IPs so that rotating addresses does not give unlimited guesses.
+ * An IP that recently signed in to the account skips the username lock (never the IP lock), so strangers
+ * cannot lock an admin out of their usual address.
+ *
+ * @param int|null $beforeId only count attempts recorded before this one
+ */
+function getLockoutRemainingSeconds(PDO $pdo, string $ip, string $username, ?int $beforeId = null): int
+{
+    $extra = $beforeId === null ? '' : ' AND id < :before';
+    $extraParams = $beforeId === null ? [] : [':before' => $beforeId];
+
+    $byIp = failureLockSeconds($pdo, 'ip_address = :ip' . $extra, [':ip' => $ip] + $extraParams, ADMIN_LOCK_THRESHOLD);
+    if ($byIp > 0) {
+        return $byIp;
+    }
+
+    $username = mb_substr($username, 0, 64);
+    $byUser = failureLockSeconds($pdo, 'username = :u' . $extra, [':u' => $username] + $extraParams, ADMIN_USER_LOCK_THRESHOLD);
+    if ($byUser === 0) {
+        return 0;
+    }
+    $known = $pdo->prepare('SELECT COUNT(*) FROM speedtest_login_attempts WHERE ip_address = :ip AND username = :u AND success = 1 AND attempted_at >= :since');
+    $known->execute([':ip' => $ip, ':u' => $username, ':since' => time() - ADMIN_KNOWN_IP_TTL]);
+    return (int) fetchOneValue($known) > 0 ? 0 : $byUser;
+}
+
+function recordLoginAttempt(PDO $pdo, string $ip, string $username, bool $success): int
 {
     $stmt = $pdo->prepare('INSERT INTO speedtest_login_attempts (ip_address, username, success, attempted_at) VALUES (:ip, :u, :s, :t)');
     $stmt->execute([':ip' => $ip, ':u' => mb_substr($username, 0, 64), ':s' => $success ? 1 : 0, ':t' => time()]);
+    return (int) $pdo->lastInsertId();
 }
 
 /**
@@ -231,19 +291,24 @@ function recordLoginAttempt(PDO $pdo, string $ip, string $username, bool $succes
  */
 function attemptAdminLogin(PDO $pdo, string $username, string $password, string $ip, string $ua): array
 {
+    // Record the attempt before checking the password, so parallel requests cannot all slip past the limit
+    $attemptId = recordLoginAttempt($pdo, $ip, $username, false);
+    if (getLockoutRemainingSeconds($pdo, $ip, $username, $attemptId) > 0) {
+        $pdo->prepare('DELETE FROM speedtest_login_attempts WHERE id = :id')->execute([':id' => $attemptId]);
+        return ['ok' => false, 'token' => null, 'error' => 'locked'];
+    }
+
     $stmt = $pdo->prepare('SELECT id, username, password_hash FROM speedtest_admins WHERE username = :u');
     $stmt->execute([':u' => $username]);
-    $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+    $admin = fetchOneRow($stmt);
 
-    if (!is_array($admin)) {
+    if ($admin === null) {
         password_verify($password, ADMIN_DUMMY_HASH);
-        recordLoginAttempt($pdo, $ip, $username, false);
         return ['ok' => false, 'token' => null, 'error' => 'invalid'];
     }
 
     $adminId = (int) $admin['id'];
     if (!verifyAndUpgradePassword($pdo, $adminId, $password, (string) $admin['password_hash'])) {
-        recordLoginAttempt($pdo, $ip, $username, false);
         return ['ok' => false, 'token' => null, 'error' => 'invalid'];
     }
 
@@ -289,8 +354,8 @@ function authenticateAdminSession(PDO $pdo, string $rawToken): ?array
          WHERE s.token_hash = :th AND s.expires_at > :now'
     );
     $stmt->execute([':th' => hash('sha256', $rawToken), ':now' => time()]);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!is_array($row)) {
+    $row = fetchOneRow($stmt);
+    if ($row === null) {
         return null;
     }
     $now = time();
@@ -365,7 +430,7 @@ function createAdminAccount(PDO $pdo, string $username, string $password): ?stri
     }
     $exists = $pdo->prepare('SELECT COUNT(*) FROM speedtest_admins WHERE username = :u');
     $exists->execute([':u' => $username]);
-    if ((int) $exists->fetchColumn() > 0) {
+    if ((int) fetchOneValue($exists) > 0) {
         return 'exists';
     }
     $now = time();
@@ -391,8 +456,8 @@ function changeAdminCredentials(PDO $pdo, int $adminId, int $keepSessionId, stri
 {
     $stmt = $pdo->prepare('SELECT username, password_hash FROM speedtest_admins WHERE id = :id');
     $stmt->execute([':id' => $adminId]);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!is_array($row) || !verifyStoredHash($currentPassword, (string) $row['password_hash'])) {
+    $row = fetchOneRow($stmt);
+    if ($row === null || !verifyStoredHash($currentPassword, (string) $row['password_hash'])) {
         return 'wrong_current';
     }
     $newUsername = trim($newUsername);
@@ -405,7 +470,7 @@ function changeAdminCredentials(PDO $pdo, int $adminId, int $keepSessionId, stri
     if ($newUsername !== $row['username']) {
         $dup = $pdo->prepare('SELECT COUNT(*) FROM speedtest_admins WHERE username = :u AND id <> :id');
         $dup->execute([':u' => $newUsername, ':id' => $adminId]);
-        if ((int) $dup->fetchColumn() > 0) {
+        if ((int) fetchOneValue($dup) > 0) {
             return 'exists';
         }
     }
@@ -615,7 +680,7 @@ function searchSpeedtestRecords(PDO $pdo, string $dbType, string $query, string 
     $perPage = max(5, min(100, $perPage));
     $count = $pdo->prepare('SELECT COUNT(*) FROM speedtest_users' . $where);
     $count->execute($params);
-    $total = (int) $count->fetchColumn();
+    $total = (int) fetchOneValue($count);
     $totalPages = max(1, (int) ceil($total / $perPage));
     $page = max(1, min($totalPages, $page));
 

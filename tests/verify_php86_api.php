@@ -270,6 +270,62 @@ assertCond($rOut['status'] === 303, 'admin/ logout redirects');
 $rAfterOut = httpRequest('GET', '/admin/?tab=overview', $authH);
 assertCond(str_contains($rAfterOut['body'], 'name="password"') && !str_contains($rAfterOut['body'], 'id="trafficChart"'), 'revoked session token no longer grants access');
 
+// Lockout cannot be bypassed by forging the client-controlled (left) part of X-Forwarded-For
+$fresh = httpRequest('GET', '/admin/');
+$preCookie = cookiesFrom($fresh['headers'])['ST_CSRF_PRE'] ?? '';
+preg_match('/name="csrf_token" value="([a-f0-9]{64})"/', $fresh['body'], $freshCsrf);
+$preCsrf = $freshCsrf[1] ?? '';
+$statuses = [];
+for ($i = 1; $i <= 6; $i++) {
+    $statuses[] = loginPost('forged_xff', 'wrong', $preCookie, $preCsrf, "8.8.4.{$i}, 9.9.9.9")['status'];
+}
+assertCond($statuses[0] === 200 && $statuses[5] === 429, 'forged X-Forwarded-For prefixes do not bypass the IP lock: ' . implode(',', $statuses));
+
+// Rotating real addresses hits the per-username lock, but an address that signed in before is not shut out
+$knownIp = '1.0.0.1';
+assertCond(loginPost('admin', 'StrongTestSecret123', $preCookie, $preCsrf, $knownIp)['status'] === 303, 'admin signs in from a known IP');
+$statuses = [];
+for ($i = 1; $i <= 21; $i++) {
+    $statuses[] = loginPost('admin', 'wrong', $preCookie, $preCsrf, "8.8.8.{$i}")['status'];
+}
+assertCond($statuses[0] === 200 && $statuses[20] === 429, 'rotating IPs hits the per-username lock');
+assertCond(loginPost('admin', 'StrongTestSecret123', $preCookie, $preCsrf, '8.8.9.1')['status'] === 429, 'username lock applies to unknown IPs even with the right password');
+assertCond(loginPost('admin', 'StrongTestSecret123', $preCookie, $preCsrf, $knownIp)['status'] === 303, 'known IP can still sign in during a username lock');
+
+// Parallel logins must neither fail with "database is locked" nor exceed the attempt limit
+function parallelLogins(int $n, string $user, callable $ipFor): array
+{
+    global $baseUrl, $preCookie, $preCsrf;
+    $mh = curl_multi_init();
+    $handles = [];
+    for ($i = 1; $i <= $n; $i++) {
+        $ch = curl_init($baseUrl . '/admin/?op=login');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_HTTPHEADER => ['Cookie: ST_CSRF_PRE=' . $preCookie, 'X-Forwarded-For: ' . $ipFor($i)],
+            CURLOPT_POSTFIELDS => http_build_query(['username' => $user . $i, 'password' => 'wrong', 'csrf_token' => $preCsrf]),
+        ]);
+        curl_multi_add_handle($mh, $ch);
+        $handles[] = $ch;
+    }
+    do {
+        curl_multi_exec($mh, $running);
+        curl_multi_select($mh, 0.2);
+    } while ($running > 0);
+    $codes = [];
+    foreach ($handles as $ch) {
+        $codes[] = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_multi_remove_handle($mh, $ch);
+    }
+    return array_count_values($codes);
+}
+$codes = parallelLogins(24, 'parallel', static fn (int $i): string => "8.8.10.{$i}");
+assertCond($codes === [200 => 24], '24 parallel logins all complete: ' . json_encode($codes));
+$codes = parallelLogins(24, 'burst', static fn (int $i): string => '8.8.11.1');
+$tried = (int) $pdoTest->query("SELECT COUNT(*) FROM speedtest_login_attempts WHERE ip_address = '8.8.11.1'")->fetchColumn();
+assertCond($tried === 5 && !isset($codes[500]), "a parallel burst from one IP gets only 5 password checks: {$tried} " . json_encode($codes));
+
 // 6. Verify XSS escaping in docker/standalone.php and docker/frontend.php
 foreach (['docker/standalone.php', 'docker/frontend.php'] as $dockerEntry) {
     $tmpCopy = sys_get_temp_dir() . '/test_' . basename($dockerEntry);

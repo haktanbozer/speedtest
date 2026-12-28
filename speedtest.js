@@ -266,7 +266,7 @@ Speedtest.prototype = {
       this.worker = null;
     }
 
-    const worker = new Worker("speedtest_worker.js?v=2.0");
+    const worker = new Worker("speedtest_worker.js?v=2.1");
     const run = {
       worker: worker,
       updater: null,

@@ -67,7 +67,7 @@ $TX = [
     'tr' => [
         'title' => 'Yönetim Paneli', 'sub' => 'Hız Testi telemetri ve güvenlik yönetimi', 'site' => 'Siteye Dön',
         'username' => 'Kullanıcı Adı', 'password' => 'Parola', 'sign_in' => 'Giriş Yap', 'sign_out' => 'Çıkış Yap',
-        'invalid' => 'Kullanıcı adı veya parola hatalı.', 'locked' => 'Çok fazla hatalı deneme. Bu IP adresi %d dakika sonra tekrar deneyebilir.',
+        'invalid' => 'Kullanıcı adı veya parola hatalı.', 'locked' => 'Çok fazla hatalı deneme. %d dakika sonra tekrar deneyin.',
         'csrf_fail' => 'Güvenlik anahtarı doğrulanamadı. Sayfayı yenileyip tekrar deneyin.',
         'not_seeded' => 'Yönetici hesabı henüz tanımlı değil. Sunucuda ADMIN_PASSWORD ortam değişkenini veya results/telemetry_settings.php içindeki $admin_initial_password_hash değerini ayarlayıp sayfayı yenileyin.',
         'db_error' => 'Veritabanına bağlanılamadı. results/telemetry_settings.php ayarlarını ve PDO eklentisini kontrol edin.',
@@ -92,7 +92,7 @@ $TX = [
     'en' => [
         'title' => 'Admin Panel', 'sub' => 'Speedtest telemetry and security management', 'site' => 'Back to Site',
         'username' => 'Username', 'password' => 'Password', 'sign_in' => 'Sign In', 'sign_out' => 'Sign Out',
-        'invalid' => 'Invalid username or password.', 'locked' => 'Too many failed attempts. This IP address can retry in %d minutes.',
+        'invalid' => 'Invalid username or password.', 'locked' => 'Too many failed attempts. Try again in %d minutes.',
         'csrf_fail' => 'Security token could not be verified. Reload the page and try again.',
         'not_seeded' => 'No admin account is configured yet. Set the ADMIN_PASSWORD environment variable or $admin_initial_password_hash in results/telemetry_settings.php, then reload this page.',
         'db_error' => 'Could not connect to the database. Check results/telemetry_settings.php and the PDO extension.',
@@ -183,7 +183,8 @@ if ($sess === null) {
     $loginError = '';
 
     if ($method === 'POST' && $seeded && (string) ($_GET['op'] ?? '') === 'login') {
-        $remaining = getLockoutRemainingSeconds($pdo, $ip);
+        $username = trim((string) ($_POST['username'] ?? ''));
+        $remaining = getLockoutRemainingSeconds($pdo, $ip, $username);
         $postedCsrf = (string) ($_POST['csrf_token'] ?? '');
         if ($remaining > 0) {
             http_response_code(429);
@@ -193,14 +194,14 @@ if ($sess === null) {
             http_response_code(403);
             $loginError = t('csrf_fail');
         } else {
-            $result = attemptAdminLogin($pdo, trim((string) ($_POST['username'] ?? '')), (string) ($_POST['password'] ?? ''), $ip, $ua);
+            $result = attemptAdminLogin($pdo, $username, (string) ($_POST['password'] ?? ''), $ip, $ua);
             if ($result['ok'] && is_string($result['token'])) {
                 setSecureCookie('ST_ADMIN_TOKEN', $result['token'], 0, $secure);
                 setSecureCookie('ST_CSRF_PRE', '', time() - 3600, $secure);
                 header('Location: ' . selfUrl(['tab' => 'overview']), true, 303);
                 exit;
             }
-            $after = getLockoutRemainingSeconds($pdo, $ip);
+            $after = getLockoutRemainingSeconds($pdo, $ip, $username);
             $loginError = $after > 0 ? t('locked', (int) ceil($after / 60)) : t('invalid');
             if ($after > 0) {
                 http_response_code(429);

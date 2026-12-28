@@ -81,6 +81,23 @@ function url_sep(url) {
   return url.indexOf("?") !== -1 ? "&" : "?";
 }
 
+// Resource Timing keeps only 250 entries by default and then silently stops recording, so read the entry
+// of this exact request and empty the buffer; otherwise later pings would reuse a stale measurement.
+function refineWithResourceTiming(req, measuredMs) {
+  let result = measuredMs;
+  try {
+    const entries = performance.getEntriesByName(req.responseURL);
+    if (entries.length > 0) {
+      const p = entries[entries.length - 1];
+      let d = p.responseStart - p.requestStart;
+      if (d <= 0) d = p.duration;
+      if (d > 0 && d < measuredMs) result = d;
+    }
+    performance.clearResourceTimings();
+  } catch (e) {}
+  return result;
+}
+
 function fillRandomBuffer(byteLength) {
   const buf = new Uint8Array(byteLength);
   if (typeof crypto !== "undefined" && crypto.getRandomValues) {
@@ -458,7 +475,7 @@ function dlTest(done) {
       const divisor = settings.useMebibits ? 1048576 : 1000000;
       dlStatus = ((speed * 8 * settings.overheadCompensationFactor) / divisor).toFixed(2);
       if ((t + bonusT) / 1000.0 > settings.time_dl_max || failed) {
-        if (failed || isNaN(Number(dlStatus))) dlStatus = "Fail";
+        if (failed || totLoaded === 0 || isNaN(Number(dlStatus))) dlStatus = "Fail";
         clearRequests();
         clearInterval(interval);
         interval = null;
@@ -586,7 +603,7 @@ function ulTest(done) {
         const divisor = settings.useMebibits ? 1048576 : 1000000;
         ulStatus = ((speed * 8 * settings.overheadCompensationFactor) / divisor).toFixed(2);
         if ((t + bonusT) / 1000.0 > settings.time_ul_max || failed) {
-          if (failed || isNaN(Number(ulStatus))) ulStatus = "Fail";
+          if (failed || totLoaded === 0 || isNaN(Number(ulStatus))) ulStatus = "Fail";
           clearRequests();
           clearInterval(interval);
           interval = null;
@@ -611,6 +628,8 @@ function ulTest(done) {
   }
 }
 
+const PING_RETRY_DELAY = 500;
+const PING_MAX_CONSECUTIVE_ERRORS = 5;
 let ptCalled = false;
 function pingTest(done) {
   tverb("pingTest");
@@ -623,6 +642,7 @@ function pingTest(done) {
   let jitter = 0.0;
   let i = 0;
   let prevInstspd = 0;
+  let consecutiveErrors = 0;
   xhr = [];
 
   const doPing = function () {
@@ -638,21 +658,12 @@ function pingTest(done) {
     xhr[0] = x;
     x.timeout = 4000;
     x.onload = function () {
+      consecutiveErrors = 0;
       if (i === 0) {
         prevT = nowMs();
       } else {
         let instspd = nowMs() - prevT;
-        if (settings.ping_allowPerformanceApi) {
-          try {
-            const entries = performance.getEntries();
-            if (entries && entries.length > 0) {
-              const p = entries[entries.length - 1];
-              let d = p.responseStart - p.requestStart;
-              if (d <= 0) d = p.duration;
-              if (d > 0 && d < instspd) instspd = d;
-            }
-          } catch (e) {}
-        }
+        if (settings.ping_allowPerformanceApi) instspd = refineWithResourceTiming(x, instspd);
         if (instspd < 0.2) instspd = prevInstspd > 0 ? prevInstspd : 0.5;
         const instjitter = Math.abs(instspd - prevInstspd);
         if (i === 1) {
@@ -682,7 +693,8 @@ function pingTest(done) {
       }
     };
     x.onerror = x.ontimeout = function () {
-      if (settings.xhr_ignoreErrors === 0) {
+      consecutiveErrors++;
+      if (settings.xhr_ignoreErrors === 0 || consecutiveErrors >= PING_MAX_CONSECUTIVE_ERRORS) {
         pingStatus = "Fail";
         jitterStatus = "Fail";
         clearRequests();
@@ -691,7 +703,7 @@ function pingTest(done) {
         return;
       }
       if (settings.xhr_ignoreErrors === 1) {
-        doPing();
+        setTimeout(doPing, PING_RETRY_DELAY);
         return;
       }
       if (settings.xhr_ignoreErrors === 2) {

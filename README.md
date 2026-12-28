@@ -16,7 +16,8 @@ Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında çalıştırabilec
 
 * Kullanıcılar, parola özetleri (**Argon2id / Bcrypt**), oturumlar ve giriş denemeleri **veritabanında** (`speedtest_admins`, `speedtest_admin_sessions`, `speedtest_login_attempts`) saklanır; tablolar ilk istekte otomatik oluşturulur, `speedtest_users` tablosuna dokunulmaz.
 * Oturum anahtarı tarayıcıda yalnızca rastgele 256-bit `HttpOnly` çerezdir; veritabanında SHA-256 özeti tutulur. PHP `session_start()` kullanılmaz.
-* **Brute-force koruması:** 15 dakikada 5 hatalı giriş yapan IP kilitlenir (HTTP 429), panelden kilit açılabilir.
+* **Brute-force koruması:** 15 dakikada 5 hatalı giriş yapan IP kilitlenir (HTTP 429), panelden kilit açılabilir. Aynı kullanıcı adına farklı IP'lerden gelen toplam 20 hatalı deneme de o hesabı 15 dakika kilitler; son 30 günde başarılı giriş yapılmış IP'ler bu ikinci kilitten etkilenmez.
+* **Ters proxy / Cloudflare:** Özel ağdaki proxy'ler otomatik tanınır ve `X-Forwarded-For` sağdan sola okunur. Genel IP'li proxy'leri `TRUSTED_PROXIES` ile (virgülle ayrılmış IP/CIDR), Cloudflare gibi servislerin başlığını `CLIENT_IP_HEADER=CF-Connecting-IP` ile tanımlayın. İkincisini yalnızca proxy'niz bu başlığı her istekte kendisi yazıyorsa kullanın.
 * Tüm işlemler CSRF korumalıdır; panel `noindex`, `X-Frame-Options: DENY` ve sıkı CSP gönderir.
 * Özellikler: genel bakış ve 14 günlük grafik, kayıt arama/filtreleme/silme, CSV dışa aktarma, hesap ve yönetici yönetimi, aktif oturumları kapatma, bakım araçları.
 * **İlk kurulum:** İlk yönetici, sunucudaki gizli ayardan otomatik oluşturulur (herkese açık kayıt formu yoktur):
@@ -51,7 +52,8 @@ A modernized, hardened self-hosted HTML5 speed test on the LibreSpeed engine, co
 * **Database-backed Admin Panel** (`admin/`):
   * Admin users, **Argon2id/Bcrypt** password hashes, sessions and login attempts live in the database (tables are created automatically; `speedtest_users` is untouched).
   * Cookie holds only a random 256-bit `HttpOnly` token (SHA-256 stored server-side); no PHP sessions.
-  * **Brute-force lockout:** 5 failed logins in 15 minutes lock the IP (HTTP 429); unlock from the panel.
+  * **Brute-force lockout:** 5 failed logins in 15 minutes lock the IP (HTTP 429); unlock from the panel. 20 failures for one username across all IPs lock that account for 15 minutes, except for IPs that signed in successfully in the last 30 days.
+  * **Reverse proxy / Cloudflare:** proxies on private addresses are trusted automatically and `X-Forwarded-For` is read from right to left. List public proxies in `TRUSTED_PROXIES` (comma-separated IPs/CIDRs) and name a provider header with `CLIENT_IP_HEADER=CF-Connecting-IP`, only if your proxy always sets that header itself.
   * CSRF on every action, `noindex`, `X-Frame-Options: DENY`, strict CSP.
   * Dashboard with 14-day chart, record search/filter/delete, CSV export, admin and session management, maintenance tools.
   * First admin is seeded from secret server config (no public signup): `ADMIN_USER` / `ADMIN_PASSWORD` (or `PASSWORD`) environment variables, or `$admin_initial_username` / `$admin_initial_password_hash` in `results/telemetry_settings.php`.

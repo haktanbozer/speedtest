@@ -45,6 +45,23 @@ function url_sep(url) {
   return url.indexOf("?") !== -1 ? "&" : "?";
 }
 
+// Resource Timing keeps only 250 entries by default and then silently stops recording, so read the entry
+// of this exact request and empty the buffer; otherwise later pings would reuse a stale measurement.
+function refineWithResourceTiming(req, measuredMs) {
+  let result = measuredMs;
+  try {
+    const entries = performance.getEntriesByName(req.responseURL);
+    if (entries.length > 0) {
+      const p = entries[entries.length - 1];
+      let d = p.responseStart - p.requestStart;
+      if (d <= 0) d = p.duration;
+      if (d > 0 && d < measuredMs) result = d;
+    }
+    performance.clearResourceTimings();
+  } catch (e) {}
+  return result;
+}
+
 self.addEventListener("message", function (e) {
   if (typeof e.data !== "string") return;
   const spaceIdx = e.data.indexOf(" ");
@@ -182,17 +199,7 @@ function doPing() {
   req.onload = function () {
     if (aborted || testState >= 4) return;
     let instspd = nowMs() - prevT;
-    if (settings.ping_allowPerformanceApi) {
-      try {
-        const entries = performance.getEntries();
-        if (entries && entries.length > 0) {
-          const p = entries[entries.length - 1];
-          let d = p.responseStart - p.requestStart;
-          if (d <= 0) d = p.duration;
-          if (d > 0 && d < instspd) instspd = d;
-        }
-      } catch (e) {}
-    }
+    if (settings.ping_allowPerformanceApi) instspd = refineWithResourceTiming(req, instspd);
     recordPing(instspd);
     schedulePing(instspd);
   };

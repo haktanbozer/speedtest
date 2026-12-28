@@ -71,6 +71,7 @@ jobs:
           npm init -y >/dev/null
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+          node tests/worker_regression.mjs
           node tests/e2e_browser.mjs
 
       - name: Final check of PHP 8.6 server error log after Browser E2E
