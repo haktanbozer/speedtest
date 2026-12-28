@@ -98,7 +98,21 @@ async function run() {
   await page.waitForFunction(() => document.getElementById('toast')?.classList.contains('show'), { timeout: 3000 });
   console.log('[PASS] IP privacy masking & Copy Result toast verified');
 
-  // 8. Verify Start -> Stop (Abort) clean worker lifecycle termination
+  // 8. Verify Telemetry Share Modal & Privacy Policy Modal
+  const shareVisible = await page.locator('#shareArea').evaluate((el) => el.classList.contains('visible'));
+  assert.equal(shareVisible, true, 'Share Results button must appear when telemetry is active');
+  await page.click('#shareArea button');
+  const shareImgSrc = await page.getAttribute('#resultsImg', 'src');
+  assert.ok(shareImgSrc.includes('/results/?id='), `Expected share image URL, got ${shareImgSrc}`);
+  await page.click('#shareCloseBtn');
+
+  await page.click('#footerPrivacyBtn');
+  const privacyText = await page.textContent('#privacyModalBodyTr');
+  assert.ok(privacyText.includes('admin@haktanbozer.com.tr'), 'Privacy Policy modal must include contact email');
+  await page.keyboard.press('Escape');
+  console.log('[PASS] Telemetry Share PNG modal & Privacy Policy modal verified');
+
+  // 9. Verify Start -> Stop (Abort) clean worker lifecycle termination
   await page.click('#startStopBtn');
   await page.waitForTimeout(400);
   await page.click('#startStopBtn'); // Abort while running
@@ -107,6 +121,26 @@ async function run() {
     { timeout: 5000 }
   );
   console.log('[PASS] Mid-run Abort & Web Worker termination verified');
+
+  // 10. Verify modernized bilingual Stability Test (stability.html)
+  await page.click('#navStabilityBtn');
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.textContent('#pageHeading'), 'Kararlılık Testi');
+  await page.click('#langEn');
+  assert.equal(await page.textContent('#pageHeading'), 'Stability Test');
+  await page.click('#langTr');
+  assert.equal(await page.textContent('#pageHeading'), 'Kararlılık Testi');
+  await page.waitForFunction(() => !document.getElementById('startBtn')?.disabled, { timeout: 5000 });
+  await page.click('#startBtn');
+  await page.waitForFunction(
+    () => {
+      const v = document.getElementById('statCurrent')?.textContent?.trim();
+      return v && v !== '—';
+    },
+    { timeout: 5000 }
+  );
+  await page.click('#startBtn'); // Stop stability test
+  console.log('[PASS] Modernized bilingual Stability Test (stability.html) live sampling verified');
 
   assert.deepEqual(pageErrors, [], `Uncaught page errors detected: ${pageErrors.join('; ')}`);
   assert.deepEqual(consoleErrors, [], `Browser console errors detected: ${consoleErrors.join('; ')}`);

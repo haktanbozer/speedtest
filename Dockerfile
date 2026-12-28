@@ -26,8 +26,12 @@ RUN mkdir -p /speedtest/
 COPY backend/ /speedtest/backend/
 COPY results/*.php /speedtest/results/
 COPY results/*.ttf /speedtest/results/
+COPY images/ /speedtest/images/
 COPY *.js /speedtest/
 COPY index.html /speedtest/index.html
+COPY stability.html /speedtest/stability.html
+COPY settings.json /speedtest/settings.json
+COPY server-list.json /speedtest/server-list.json
 COPY .htaccess /speedtest/.htaccess
 COPY favicon.ico /speedtest/
 COPY docker/servers.json /servers.json

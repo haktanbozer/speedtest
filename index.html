@@ -3,10 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Hız Testi - Modern İnternet Bağlantı ve Gecikme Analizi" />
+  <meta name="keywords" content="hız testi, speed test, internet hız testi, ping, jitter, kararlılık testi" />
+  <meta name="author" content="Haktan Bozer" />
+  <meta name="language" content="Turkish" />
+  <meta name="revisit-after" content="1 days" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https: http:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com; worker-src 'self' blob:; connect-src 'self' https: http:;" />
   <title>Hız Testi | İnternet Bağlantı Analizi</title>
-  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+  <link rel="alternate icon" href="favicon.ico" />
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    if (location.hostname !== "127.0.0.1" && location.hostname !== "localhost") {
+      var gs = document.createElement("script");
+      gs.async = true;
+      gs.src = "https://www.googletagmanager.com/gtag/js?id=UA-113504045-1";
+      document.head.appendChild(gs);
+      gtag("js", new Date());
+      gtag("config", "UA-113504045-1");
+    }
+  </script>
   <!-- ENV_CONFIG -->
   <script src="speedtest.js"></script>
   <style>
@@ -56,9 +74,7 @@
       --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -74,56 +90,60 @@
     }
 
     .app-shell {
-      max-width: 1080px;
+      max-width: 1100px;
       margin: 0 auto;
-      padding: 1.5rem 1.25rem 3rem;
+      padding: 1.4rem 1.25rem 3rem;
     }
 
-    /* Header */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
       flex-wrap: wrap;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.65rem;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.8rem;
     }
 
-    .brand-icon {
-      width: 40px;
-      height: 40px;
+    .brand-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem 0.7rem;
       border-radius: 12px;
-      background: linear-gradient(135deg, var(--dl), var(--ul));
-      display: grid;
-      place-items: center;
-      color: #060a14;
-      font-weight: 800;
-      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.25);
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .brand-logo-wrap img {
+      height: 17px;
+      width: auto;
+      display: block;
     }
 
     .brand-text h1 {
       margin: 0;
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
     .brand-text p {
       margin: 0;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
 
     .controls-bar {
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.55rem;
       flex-wrap: wrap;
     }
 
@@ -140,9 +160,9 @@
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       font-weight: 600;
-      padding: 0.35rem 0.65rem;
+      padding: 0.34rem 0.62rem;
       border-radius: 7px;
       cursor: pointer;
       transition: all 0.18s ease;
@@ -162,13 +182,14 @@
       background: var(--surface);
       color: var(--text);
       border-radius: 10px;
-      padding: 0.45rem 0.75rem;
-      font-size: 0.82rem;
+      padding: 0.43rem 0.72rem;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.38rem;
       transition: border-color 0.18s ease, transform 0.15s ease;
       backdrop-filter: blur(12px);
     }
@@ -177,7 +198,6 @@
       border-color: var(--border-strong);
     }
 
-    /* Main Hero Grid */
     .hero-grid {
       display: grid;
       grid-template-columns: 380px 1fr;
@@ -200,7 +220,6 @@
       backdrop-filter: blur(16px);
     }
 
-    /* Gauge Panel */
     .gauge-panel {
       display: flex;
       flex-direction: column;
@@ -261,8 +280,8 @@
     .gauge-wrap {
       position: relative;
       width: 270px;
-      height: 220px;
-      margin: 0.6rem auto 0.4rem;
+      height: 215px;
+      margin: 0.5rem auto 0.3rem;
     }
 
     #mainGauge {
@@ -278,12 +297,12 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding-top: 1.6rem;
+      padding-top: 1.5rem;
       pointer-events: none;
     }
 
     .gauge-value {
-      font-size: 2.9rem;
+      font-size: 2.85rem;
       font-weight: 800;
       letter-spacing: -0.04em;
       font-variant-numeric: tabular-nums;
@@ -299,7 +318,7 @@
 
     .server-select-wrap {
       width: 100%;
-      margin-top: 0.55rem;
+      margin-top: 0.45rem;
       display: none;
     }
 
@@ -318,51 +337,47 @@
       font-weight: 600;
     }
 
-    .share-box {
-      margin-top: 0.85rem;
-      padding: 0.85rem;
-      border-radius: 13px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
+    .privacy-consent-note {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin: 0.45rem 0 0;
       display: none;
-      text-align: left;
-      width: 100%;
     }
 
-    .share-box.visible {
+    .privacy-consent-note.visible {
       display: block;
     }
 
-    .share-box input {
-      width: 100%;
-      margin-top: 0.4rem;
-      padding: 0.45rem 0.65rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.8rem;
+    .privacy-consent-note button {
+      background: none;
+      border: none;
+      color: var(--dl);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
     }
 
     .action-row {
       width: 100%;
       display: flex;
-      gap: 0.6rem;
-      margin-top: 0.75rem;
+      gap: 0.55rem;
+      margin-top: 0.7rem;
     }
 
     .primary-btn {
       flex: 1;
       border: none;
       border-radius: 14px;
-      padding: 0.9rem 1.25rem;
-      font-size: 0.98rem;
+      padding: 0.88rem 1.1rem;
+      font-size: 0.96rem;
       font-weight: 700;
       cursor: pointer;
       background: linear-gradient(135deg, var(--dl), #0ea5e9);
       color: #060a14;
       box-shadow: 0 10px 26px rgba(56, 189, 248, 0.28);
-      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
     }
 
     html[data-theme="light"] .primary-btn {
@@ -380,7 +395,25 @@
       box-shadow: 0 10px 26px rgba(244, 63, 94, 0.28);
     }
 
-    /* Metrics Right Column */
+    .share-btn-row {
+      width: 100%;
+      margin-top: 0.55rem;
+      display: none;
+    }
+
+    .share-btn-row.visible {
+      display: block;
+    }
+
+    .share-open-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 0.58rem 0.9rem;
+      border-color: var(--ul);
+      color: var(--ul);
+      background: var(--ul-soft);
+    }
+
     .metrics-column {
       display: flex;
       flex-direction: column;
@@ -480,7 +513,6 @@
     .metric-box.ping .progress-bar,
     .metric-box.jitter .progress-bar { background: var(--ping); }
 
-    /* Live Waveform Sparkline */
     .chart-box {
       background: var(--surface-elevated);
       border: 1px solid var(--border);
@@ -525,7 +557,6 @@
       display: block;
     }
 
-    /* Info & Quality Row */
     .lower-grid {
       display: grid;
       grid-template-columns: 1.2fr 1fr;
@@ -625,7 +656,6 @@
       user-select: none;
     }
 
-    /* History Table */
     .history-card {
       margin-top: 1.25rem;
     }
@@ -661,6 +691,81 @@
       margin: 0.4rem 0 0;
     }
 
+    /* Modals */
+    dialog.modern-modal {
+      background: var(--surface-solid);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 1.5rem;
+      max-width: 560px;
+      width: calc(100% - 2rem);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    dialog.modern-modal::backdrop {
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .modal-body {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+
+    .modal-body h4 {
+      color: var(--text);
+      margin: 1rem 0 0.35rem;
+      font-size: 0.94rem;
+    }
+
+    .modal-body ul {
+      padding-left: 1.25rem;
+      margin: 0.4rem 0;
+    }
+
+    .modal-body a {
+      color: var(--dl);
+    }
+
+    .share-img-preview {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 0.85rem;
+      background: #0f172a;
+    }
+
+    .share-url-input {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.84rem;
+      margin-bottom: 0.75rem;
+    }
+
     .toast {
       position: fixed;
       bottom: 1.5rem;
@@ -688,13 +793,28 @@
     footer {
       margin-top: 2rem;
       text-align: center;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--text-muted);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
     }
 
-    footer a {
+    footer a, footer button.link-btn {
       color: var(--dl);
       text-decoration: none;
+      background: none;
+      border: none;
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 0;
+      font-family: inherit;
+    }
+
+    footer a:hover, footer button.link-btn:hover {
+      text-decoration: underline;
     }
   </style>
 </head>
@@ -702,30 +822,30 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">⚡</div>
+        <div class="brand-logo-wrap">
+          <img src="images/logo.svg" alt="LibreSpeed Logo" />
+        </div>
         <div class="brand-text">
           <h1 id="appTitle">Hız Testi</h1>
-          <p id="appSubtitle">Modern İnternet Bağlantı ve Gecikme Analizi</p>
+          <p id="appSubtitle">İnternet bağlantı hızınızı kolayca ölçün</p>
         </div>
       </div>
 
       <div class="controls-bar">
-        <!-- Unit Switcher -->
+        <a href="stability.html" class="icon-btn" id="navStabilityBtn">📈 <span id="navStabilityLbl">Kararlılık Testi</span></a>
+
         <div class="segmented" role="group" aria-label="Speed Unit">
           <button type="button" id="unitMbps" class="active" onclick="setUnit('Mbps')">Mbps</button>
           <button type="button" id="unitMBs" onclick="setUnit('MB/s')">MB/s</button>
         </div>
 
-        <!-- Stream Mode Switcher -->
         <div class="segmented" role="group" aria-label="Stream Mode">
           <button type="button" id="modeMulti" class="active" onclick="setStreamMode('multi')"></button>
           <button type="button" id="modeSingle" onclick="setStreamMode('single')"></button>
         </div>
 
-        <!-- Theme Toggle -->
         <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()"></button>
 
-        <!-- Primary TR / Secondary EN Language Switcher -->
         <div class="segmented" role="group" aria-label="Language">
           <button type="button" id="langTr" class="active" onclick="setLanguage('tr')">TR</button>
           <button type="button" id="langEn" onclick="setLanguage('en')">EN</button>
@@ -735,7 +855,6 @@
 
     <main>
       <section class="hero-grid">
-        <!-- Speedometer Gauge Card -->
         <div class="card gauge-panel">
           <div class="phase-pill" id="phasePill" data-phase="idle">
             <span class="phase-dot"></span>
@@ -754,6 +873,11 @@
             <select id="serverSelect" class="server-select" aria-label="Test Server" onchange="onManualServerChange(this.value)"></select>
           </div>
 
+          <p class="privacy-consent-note" id="privacyConsentNote">
+            <span id="privacyConsentTxt">Başlatarak gizlilik politikasını kabul etmiş olursunuz:</span>
+            <button type="button" onclick="openPrivacyModal()" id="privacyConsentBtn">Gizlilik Politikası</button>
+          </p>
+
           <div class="action-row">
             <button type="button" id="startStopBtn" class="primary-btn" onclick="startStop()">
               Testi Başlat
@@ -763,13 +887,13 @@
             </button>
           </div>
 
-          <div class="share-box" id="shareArea">
-            <div style="font-size:0.78rem;font-weight:700;color:var(--text-muted);" id="lblShareResult">Paylaşım Bağlantısı</div>
-            <input type="text" id="resultsURL" readonly onclick="this.select();copyTextSafe(this.value);" />
+          <div class="share-btn-row" id="shareArea">
+            <button type="button" class="icon-btn share-open-btn" onclick="openShareModal()">
+              🖼️ <span id="btnShareOpenLbl">Sonuçları Paylaş</span>
+            </button>
           </div>
         </div>
 
-        <!-- Metrics & Waveform Card -->
         <div class="card metrics-column">
           <div class="metrics-grid">
             <div class="metric-box dl">
@@ -807,7 +931,7 @@
                 <span class="metric-num" id="pingText">0.00</span>
                 <span class="metric-unit-sm">ms</span>
               </div>
-              <div class="metric-sub" id="pingSubText">Yanıt süresi</div>
+              <div class="metric-sub" id="pingSubText">Sunucu yanıt süresi</div>
               <div class="progress-track"><div class="progress-bar" id="pingBar"></div></div>
             </div>
 
@@ -820,7 +944,7 @@
                 <span class="metric-num" id="jitText">0.00</span>
                 <span class="metric-unit-sm">ms</span>
               </div>
-              <div class="metric-sub" id="jitterSubText">Hat kararlılığı</div>
+              <div class="metric-sub" id="jitterSubText">Bağlantı kararlılığı</div>
               <div class="progress-track"><div class="progress-bar" id="jitBar"></div></div>
             </div>
           </div>
@@ -838,7 +962,6 @@
         </div>
       </section>
 
-      <!-- Quality Assessment & Network Info -->
       <section class="lower-grid">
         <div class="card">
           <h2 class="section-title" id="lblQualityTitle">Bağlantı Kalitesi Değerlendirmesi</h2>
@@ -869,7 +992,6 @@
         </div>
       </section>
 
-      <!-- Recent Local Test History -->
       <section class="card history-card">
         <div class="section-title">
           <span id="lblHistoryTitle">Son Test Geçmişi</span>
@@ -880,10 +1002,74 @@
     </main>
 
     <footer>
-      <span id="footerNote">Açık kaynak LibreSpeed motoru üzerine modernize edilmiştir.</span>
-      · <a href="https://github.com/haktanbozer/speedtest" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="stability.html" id="footerStabilityLink">Kararlılık Testi</a>
+      <span>·</span>
+      <button type="button" class="link-btn" id="footerPrivacyBtn" onclick="openPrivacyModal()">Gizlilik Politikası</button>
+      <span>·</span>
+      <a href="https://github.com/haktanbozer/speedtest" target="_blank" rel="noopener noreferrer" id="footerSourceLink">Kaynak Kodu</a>
     </footer>
   </div>
+
+  <!-- Share Result PNG Modal -->
+  <dialog id="shareModal" class="modern-modal">
+    <div class="modal-head">
+      <h3 id="shareModalTitle">Sonuçları Paylaş</h3>
+      <button type="button" class="icon-btn" onclick="I('shareModal').close()" id="shareCloseBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <img id="resultsImg" class="share-img-preview" src="" alt="Test Result" />
+      <input type="text" id="resultsURL" class="share-url-input" readonly onclick="this.select()" />
+      <button type="button" class="primary-btn" style="width:100%;" onclick="copyTextSafe(I('resultsURL').value)" id="copyShareLinkBtn">
+        Bağlantıyı Kopyala
+      </button>
+    </div>
+  </dialog>
+
+  <!-- Bilingual Privacy Policy Modal (admin@haktanbozer.com.tr) -->
+  <dialog id="privacyModal" class="modern-modal">
+    <div class="modal-head">
+      <h3 id="privacyModalTitle">Gizlilik Politikası</h3>
+      <button type="button" class="icon-btn" onclick="I('privacyModal').close()">✕</button>
+    </div>
+    <div class="modal-body" id="privacyModalBodyTr">
+      <p>Bu HTML5 hız testi sunucusu, telemetri etkinleştirilmiş olarak yapılandırılmıştır.</p>
+      <h4>Hangi verileri topluyoruz?</h4>
+      <p>Testin sonunda aşağıdaki veriler toplanır ve saklanır:</p>
+      <ul>
+        <li>Test kimliği (Test ID) ve testin yapıldığı zaman</li>
+        <li>Test sonuçları (indirme, yükleme hızı, ping ve jitter)</li>
+        <li>IP adresi, İSS (İnternet Servis Sağlayıcı) bilgisi ve yaklaşık konum (GPS değil, IP adresinden çıkarılan)</li>
+        <li>Tarayıcı bilgisi (User-Agent), yerel dil ayarı ve kişisel bilgi içermeyen test günlüğü</li>
+      </ul>
+      <h4>Verileri nasıl kullanıyoruz?</h4>
+      <ul>
+        <li>Test sonuçlarının paylaşılmasına olanak tanımak (forumlar vb. için paylaşılabilir görsel).</li>
+        <li>Size sunulan hizmeti iyileştirmek (örneğin sunucu tarafındaki sorunları tespit etmek).</li>
+      </ul>
+      <p>Hiçbir kişisel bilgi üçüncü şahıslarla paylaşılmaz.</p>
+      <h4>Veri silme</h4>
+      <p>Bilgilerinizin silinmesini istiyorsanız test kimliğini (ID) veya IP adresinizi belirterek şu e-posta adresiyle iletişime geçebilirsiniz: <a href="mailto:admin@haktanbozer.com.tr">admin@haktanbozer.com.tr</a></p>
+    </div>
+    <div class="modal-body" id="privacyModalBodyEn" style="display:none;">
+      <p>This HTML5 speedtest server is configured with telemetry enabled.</p>
+      <h4>What data we collect</h4>
+      <p>At the end of the test, the following data is collected and stored:</p>
+      <ul>
+        <li>Test ID and time of testing</li>
+        <li>Test results (download speed, upload speed, ping, and jitter)</li>
+        <li>IP address, ISP information, and approximate location (inferred from IP address, not GPS)</li>
+        <li>Browser User-Agent, locale, and test log (contains no personal information)</li>
+      </ul>
+      <h4>How we use the data</h4>
+      <ul>
+        <li>Allow sharing of test results (sharable image for forums, etc.).</li>
+        <li>Improve the service offered to you (e.g., detecting server-side issues).</li>
+      </ul>
+      <p>No personal information is disclosed to third parties.</p>
+      <h4>Data removal</h4>
+      <p>To request deletion of your test record, please provide either your Test ID or IP address via email: <a href="mailto:admin@haktanbozer.com.tr">admin@haktanbozer.com.tr</a></p>
+    </div>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -892,7 +1078,8 @@
       tr: {
         pageTitle: "Hız Testi | İnternet Bağlantı Analizi",
         appTitle: "Hız Testi",
-        appSubtitle: "Modern İnternet Bağlantı ve Gecikme Analizi",
+        appSubtitle: "İnternet bağlantı hızınızı kolayca ölçün",
+        navStability: "Kararlılık Testi",
         modeMulti: "Çoklu Akış",
         modeSingle: "Tekli Akış",
         themeDark: "🌙 Koyu",
@@ -908,6 +1095,8 @@
         btnStop: "Testi Durdur",
         btnAgain: "Tekrar Test Et",
         btnCopy: "Kopyala",
+        btnShareResults: "Sonuçları Paylaş",
+        copyShareLink: "Bağlantıyı Kopyala",
         lblDownload: "İndirme",
         lblUpload: "Yükleme",
         lblPing: "Gecikme (Ping)",
@@ -939,18 +1128,20 @@
         colUl: "Yükleme",
         colPing: "Ping",
         colJitter: "Jitter",
-        toastCopied: "Test sonucu panoya kopyalandı!",
+        toastCopied: "Panoya kopyalandı!",
         toastNoResult: "Kopyalanacak test sonucu henüz yok.",
-        footerNote: "Açık kaynak LibreSpeed motoru üzerine modernize edilmiştir.",
         failText: "Hata",
-        shareLabel: "Paylaşım Bağlantısı",
         selectingServer: "En yakın sunucu seçiliyor...",
-        noServers: "Uygun test sunucusu bulunamadı"
+        noServers: "Uygun test sunucusu bulunamadı",
+        privacyConsentTxt: "Başlatarak gizlilik politikasını kabul edersiniz:",
+        privacyPolicy: "Gizlilik Politikası",
+        sourceCode: "Kaynak Kodu"
       },
       en: {
         pageTitle: "Speedtest | Network Performance Analyzer",
         appTitle: "Speedtest",
-        appSubtitle: "Modern Internet Bandwidth & Latency Analyzer",
+        appSubtitle: "Measure your internet connection speed with precision",
+        navStability: "Stability Test",
         modeMulti: "Multi-Stream",
         modeSingle: "Single-Stream",
         themeDark: "🌙 Dark",
@@ -966,6 +1157,8 @@
         btnStop: "Stop Test",
         btnAgain: "Test Again",
         btnCopy: "Copy",
+        btnShareResults: "Share Results",
+        copyShareLink: "Copy Link",
         lblDownload: "Download",
         lblUpload: "Upload",
         lblPing: "Latency (Ping)",
@@ -997,13 +1190,14 @@
         colUl: "Upload",
         colPing: "Ping",
         colJitter: "Jitter",
-        toastCopied: "Test summary copied to clipboard!",
+        toastCopied: "Copied to clipboard!",
         toastNoResult: "Run a test first to copy results.",
-        footerNote: "Modernized on top of the open-source LibreSpeed engine.",
         failText: "Fail",
-        shareLabel: "Shareable Result Link",
         selectingServer: "Selecting best server...",
-        noServers: "No reachable test servers available"
+        noServers: "No reachable test servers available",
+        privacyConsentTxt: "By starting, you agree to our:",
+        privacyPolicy: "Privacy Policy",
+        sourceCode: "Source Code"
       }
     };
 
@@ -1024,6 +1218,8 @@
     let ipMasked = localStorage.getItem(STORAGE_KEYS.maskIp) === "1";
 
     let speedtest = new Speedtest();
+    let remoteSettings = {};
+    let telemetryActive = Boolean(ENV_CFG.telemetry);
     let uiData = null;
     let hasFinishedOnce = false;
     let peakDlMbps = 0;
@@ -1062,13 +1258,39 @@
       return formatNumber(convertSpeed(rawStatus));
     }
 
+    async function loadSettingsJsonIfPresent() {
+      try {
+        const res = await fetch("settings.json?r=" + Math.random(), { cache: "no-store" });
+        if (!res.ok) return;
+        const parsed = await res.json();
+        if (parsed && typeof parsed === "object") {
+          remoteSettings = parsed;
+          if (
+            typeof ENV_CFG.telemetry === "undefined" &&
+            parsed.telemetry_level &&
+            parsed.telemetry_level !== "off" &&
+            parsed.telemetry_level !== "disabled" &&
+            parsed.telemetry_level !== "false"
+          ) {
+            telemetryActive = true;
+          }
+          I("privacyConsentNote").classList.toggle("visible", telemetryActive);
+        }
+      } catch (e) {}
+    }
+
     function configureEngine() {
       speedtest = new Speedtest();
+      for (const k in remoteSettings) {
+        if (Object.prototype.hasOwnProperty.call(remoteSettings, k)) {
+          speedtest.setParameter(k, remoteSettings[k]);
+        }
+      }
       speedtest.setParameter("getIp_lang", currentLang);
       speedtest.setParameter("xhr_dlMultistream", streamMode === "single" ? 1 : 6);
       speedtest.setParameter("xhr_ulMultistream", streamMode === "single" ? 1 : 3);
-      if (ENV_CFG.telemetry) {
-        speedtest.setParameter("telemetry_level", "basic");
+      if (typeof ENV_CFG.telemetry !== "undefined") {
+        speedtest.setParameter("telemetry_level", ENV_CFG.telemetry ? "basic" : "disabled");
       }
       if (ENV_CFG.disableIpInfo) {
         speedtest.setParameter("getIp_ispInfo", false);
@@ -1120,6 +1342,23 @@
       }
     }
 
+    function openPrivacyModal() {
+      I("privacyModalBodyTr").style.display = currentLang === "tr" ? "block" : "none";
+      I("privacyModalBodyEn").style.display = currentLang === "en" ? "block" : "none";
+      I("privacyModal").showModal();
+    }
+
+    function openShareModal() {
+      if (!uiData || !uiData.testId) return;
+      const shareUrl = new URL(
+        "results/?id=" + encodeURIComponent(uiData.testId) + "&lang=" + currentLang,
+        window.location.href
+      ).href;
+      I("resultsImg").src = shareUrl;
+      I("resultsURL").value = shareUrl;
+      I("shareModal").showModal();
+    }
+
     function setLanguage(lang) {
       currentLang = lang === "en" ? "en" : "tr";
       localStorage.setItem(STORAGE_KEYS.lang, currentLang);
@@ -1143,8 +1382,7 @@
       I("unitMbps").classList.toggle("active", currentUnit === "Mbps");
       I("unitMBs").classList.toggle("active", currentUnit === "MB/s");
       I("gaugeUnit").textContent = currentUnit;
-      const unitNodes = document.querySelectorAll(".speed-unit-lbl");
-      unitNodes.forEach(function (n) {
+      document.querySelectorAll(".speed-unit-lbl").forEach(function (n) {
         n.textContent = currentUnit;
       });
       updateVisuals(true);
@@ -1169,6 +1407,17 @@
       document.title = ENV_CFG.title || t("pageTitle");
       I("appTitle").textContent = ENV_CFG.title || t("appTitle");
       I("appSubtitle").textContent = t("appSubtitle");
+      I("navStabilityLbl").textContent = t("navStability");
+      I("footerStabilityLink").textContent = t("navStability");
+      I("footerPrivacyBtn").textContent = t("privacyPolicy");
+      I("footerSourceLink").textContent = t("sourceCode");
+      I("privacyModalTitle").textContent = t("privacyPolicy");
+      I("privacyConsentTxt").textContent = t("privacyConsentTxt");
+      I("privacyConsentBtn").textContent = t("privacyPolicy");
+      I("shareModalTitle").textContent = t("btnShareResults");
+      I("btnShareOpenLbl").textContent = t("btnShareResults");
+      I("copyShareLinkBtn").textContent = t("copyShareLink");
+
       I("modeMulti").textContent = t("modeMulti");
       I("modeSingle").textContent = t("modeSingle");
       I("themeBtn").textContent = currentTheme === "dark" ? t("themeLight") : t("themeDark");
@@ -1190,8 +1439,9 @@
       I("maskIpBtn").textContent = ipMasked ? t("showIp") : t("hideIp");
       I("lblHistoryTitle").textContent = t("lblHistoryTitle");
       I("clearHistoryBtn").textContent = t("clearHistory");
-      I("footerNote").textContent = t("footerNote");
-      I("lblShareResult").textContent = t("shareLabel");
+
+      I("privacyModalBodyTr").style.display = currentLang === "tr" ? "block" : "none";
+      I("privacyModalBodyEn").style.display = currentLang === "en" ? "block" : "none";
 
       if (!uiData || !uiData.clientIp) {
         I("ipText").textContent = t("ipWaiting");
@@ -1285,9 +1535,6 @@
         } else if (uiData) {
           saveTestToHistory(uiData);
           if (uiData.testId) {
-            const basePath = window.location.href.split("?")[0].replace(/\/[^/]*$/, "");
-            const shareUrl = basePath + "/results/?id=" + encodeURIComponent(uiData.testId) + "&lang=" + currentLang;
-            I("resultsURL").value = shareUrl;
             I("shareArea").classList.add("visible");
           }
         }
@@ -1364,15 +1611,12 @@
       const sweep = Math.PI * 1.4;
 
       ctx.lineCap = "round";
-
-      // Background arc
       ctx.beginPath();
       ctx.strokeStyle = trackColor;
       ctx.lineWidth = 14 * dpr;
       ctx.arc(cx, cy, radius, startAngle, startAngle + sweep);
       ctx.stroke();
 
-      // Active value arc
       const amount = Math.max(0, Math.min(1, mbpsToNormalizedArc(mbps)));
       if (amount > 0.002) {
         ctx.beginPath();
@@ -1385,7 +1629,6 @@
         ctx.shadowBlur = 0;
       }
 
-      // Outer thin progress ring
       if (progress > 0) {
         ctx.beginPath();
         ctx.strokeStyle = accentColor;
@@ -1417,7 +1660,6 @@
       const ulColor = styles.getPropertyValue("--ul").trim() || "#34d399";
       const gridColor = styles.getPropertyValue("--border").trim() || "rgba(148,163,184,0.16)";
 
-      // Subtle horizontal guide lines
       ctx.strokeStyle = gridColor;
       ctx.lineWidth = 1 * dpr;
       for (let r = 1; r <= 2; r++) {
@@ -1429,7 +1671,6 @@
       }
 
       const maxVal = Math.max(10, ...dlSamples, ...ulSamples) * 1.12;
-
       function plotSeries(samples, color) {
         if (samples.length < 2) return;
         ctx.beginPath();
@@ -1470,13 +1711,11 @@
     function evaluateQuality(dl, ul, ping, jitter) {
       if (dl <= 0 && ul <= 0) return;
 
-      // 4K Streaming: >= 25 Mbps DL optimal, >= 10 Mbps fair
       if (dl >= 35) setGradePill("qStreamVal", "excellent");
       else if (dl >= 20) setGradePill("qStreamVal", "good");
       else if (dl >= 8) setGradePill("qStreamVal", "fair");
       else setGradePill("qStreamVal", "limited");
 
-      // Video Calls: needs symmetric DL/UL + reasonable ping/jitter
       if (dl >= 15 && ul >= 8 && ping > 0 && ping <= 60 && jitter <= 20) {
         setGradePill("qCallVal", "excellent");
       } else if (dl >= 6 && ul >= 3 && (ping === 0 || ping <= 110)) {
@@ -1487,7 +1726,6 @@
         setGradePill("qCallVal", "limited");
       }
 
-      // Online Gaming: latency & jitter sensitive
       if (ping > 0 && ping <= 30 && jitter <= 8 && dl >= 10) {
         setGradePill("qGameVal", "excellent");
       } else if (ping > 0 && ping <= 65 && jitter <= 20 && dl >= 5) {
@@ -1547,7 +1785,6 @@
         I("jitterBadge").textContent = jitNum <= 10 ? t("gradeStable") : t("gradeJittery");
       }
 
-      // Main Gauge Routing
       if (st === 1) {
         const liveMbps = dlNum * oscillate();
         I("gaugeValue").textContent = dlNum === 0 ? "..." : formatNumber(convertSpeed(dlNum));
@@ -1737,12 +1974,13 @@
       updateVisuals(true);
     });
 
-    // Initialize App
     (function init() {
       document.documentElement.setAttribute("data-theme", currentTheme);
       I("ipText").classList.toggle("masked", ipMasked);
+      I("privacyConsentNote").classList.toggle("visible", telemetryActive);
       setUnit(currentUnit);
       setLanguage(currentLang);
+      loadSettingsJsonIfPresent();
       initMultiServersIfNeeded();
       animationLoop();
     })();
