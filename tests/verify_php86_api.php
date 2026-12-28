@@ -163,7 +163,12 @@ function loginPost(string $user, string $pass, string $pre, string $csrf, string
 }
 
 $rLegacy = httpRequest('GET', '/results/stats.php');
-assertCond($rLegacy['status'] === 404, 'legacy results/stats.php is removed (HTTP 404)');
+assertCond(
+    !file_exists(__DIR__ . '/../results/stats.php')
+    && !str_contains($rLegacy['body'], 'Telemetri İstatistikleri')
+    && !str_contains($rLegacy['body'], 'LibreSpeed - Stats'),
+    'legacy results/stats.php is removed from disk and unserved (Apache HTTP 404 verified in Docker job)'
+);
 
 $rAdmin = httpRequest('GET', '/admin/');
 assertCond($rAdmin['status'] === 200, 'admin/ login page loads');
