@@ -71,12 +71,12 @@ try {
   check((await text(en, "startStopBtn")) === "Testi Başlat", "a chosen language is remembered");
   check((await tr.getAttribute("#langTr", "aria-pressed")) === "true", "selected options are exposed to screen readers");
 
-  const phone = await open(single, "tr-TR", { width: 360, height: 640 });
+  const phone = await open(single, "tr-TR", { width: 320, height: 568 });
   const layout = await phone.evaluate(() => ({
     overflow: document.documentElement.scrollWidth > innerWidth,
     startBottom: document.getElementById("startStopBtn").getBoundingClientRect().bottom
   }));
-  check(!layout.overflow && layout.startBottom < 600, `start button is visible on a small phone (bottom at ${Math.round(layout.startBottom)} of 640 px)`);
+  check(!layout.overflow && layout.startBottom < 568, `a 320 px wide phone shows the start button without sideways scrolling (bottom at ${Math.round(layout.startBottom)} of 568 px)`);
 
   const external = [];
   tr.on("request", (r) => new URL(r.url()).hostname === "127.0.0.1" || external.push(r.url()));
