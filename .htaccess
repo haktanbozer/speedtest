@@ -13,7 +13,7 @@
     php_flag display_errors Off
 </IfModule>
 
-<FilesMatch "^(\.user\.ini|.*\.(sql|sqlite)|telemetry_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php)$">
+<FilesMatch "^(\.user\.ini|.*\.(sql|sqlite)|telemetry_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_db\.php)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -22,6 +22,11 @@
         Deny from all
     </IfModule>
 </FilesMatch>
+
+# Legacy password-less / weak diagnostic pages are permanently disabled
+<IfModule mod_alias.c>
+    RedirectMatch 404 ^(.*/)?results/(stats|sanitycheck)\.php$
+</IfModule>
 
 DirectoryIndex index.html index.php
 Options -Indexes

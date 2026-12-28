@@ -56,6 +56,7 @@ jobs:
         env:
           TEST_BASE_URL: http://127.0.0.1:8080
           PHP_SERVER_ERROR_LOG: /tmp/php86_errors.log
+          SQLITE_DB_FILE: /tmp/test_telemetry.sqlite
         run: php -d error_reporting=E_ALL tests/verify_php86_api.php
 
       - name: Set up Node.js & Playwright Chromium
@@ -109,6 +110,9 @@ jobs:
           echo "$HEADERS" | grep -i "X-Content-Type-Options: nosniff"
           echo "$HEADERS" | grep -i "X-Frame-Options: SAMEORIGIN"
           curl -fsS http://127.0.0.1:8088/ | grep "Bulut Hız Testi"
+          curl -fsS http://127.0.0.1:8088/admin/ | grep -i "Yönetim Paneli"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/results/stats.php)" = "404"
+          curl -sSI http://127.0.0.1:8088/admin/ | grep -i "X-Robots-Tag: noindex"
           curl -fsS "http://127.0.0.1:8088/backend/getIP.php?lang=tr" | grep "processedString"
           curl -fsS "http://127.0.0.1:8088/backend/garbage.php?ckSize=1" -o /tmp/g.bin
           BYTES=$(wc -c < /tmp/g.bin | tr -d ' ')

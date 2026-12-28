@@ -127,36 +127,129 @@ foreach (['tr', 'en'] as $imgLang) {
     assertCond($gdCheck !== false && imagesx($gdCheck) === 500 && imagesy($gdCheck) === 286, "results/index.php?lang={$imgLang} renders 500x286 GD image cleanly");
 }
 
-// 5. stats.php CSRF, cookie hardening, timing-safe auth & logout check
-$rStatsPage = httpRequest('GET', '/results/stats.php?lang=tr');
-assertCond($rStatsPage['status'] === 200, 'results/stats.php loads login form');
-$setCookie = $rStatsPage['headers']['set-cookie'][0] ?? '';
-assertCond(stripos($setCookie, 'HttpOnly') !== false && stripos($setCookie, 'SameSite=Strict') !== false, 'results/stats.php enforces HttpOnly & SameSite=Strict session cookie');
-preg_match('/PHPSESSID=([^;]+)/', $setCookie, $sessMatch);
-preg_match('/name="csrf_token"\s+value="([a-f0-9]{64})"/', $rStatsPage['body'], $csrfMatch);
-assertCond(!empty($sessMatch[1]) && !empty($csrfMatch[1]), 'results/stats.php generates 256-bit CSRF token');
+// 5. Database-backed admin panel (/admin/) on PHP 8.6
+function cookiesFrom(array $headers): array
+{
+    $out = [];
+    foreach ($headers['set-cookie'] ?? [] as $line) {
+        if (preg_match('/^([^=;\s]+)=([^;]*)/', $line, $m) === 1 && $m[2] !== '') {
+            $out[$m[1]] = $m[2];
+        }
+    }
+    return $out;
+}
 
-$cookieHeader = 'Cookie: PHPSESSID=' . $sessMatch[1];
+function setCookieLine(array $headers, string $name): string
+{
+    foreach ($headers['set-cookie'] ?? [] as $line) {
+        if (str_starts_with($line, $name . '=') && !str_starts_with($line, $name . '=;') && !str_starts_with($line, $name . '=deleted')) {
+            return $line;
+        }
+    }
+    return '';
+}
 
-// Login WITHOUT CSRF must fail
-$rNoCsrf = httpRequest('POST', '/results/stats.php?op=login&lang=tr', [$cookieHeader, 'Content-Type: application/x-www-form-urlencoded'], http_build_query([
-    'password' => 'StrongTestSecret123',
-]));
-assertCond($rNoCsrf['status'] === 200 && !isset($rNoCsrf['headers']['location']), 'results/stats.php blocks login POST missing CSRF token');
+function loginPost(string $user, string $pass, string $pre, string $csrf, string $xff = ''): array
+{
+    $h = ['Cookie: ST_CSRF_PRE=' . $pre, 'Content-Type: application/x-www-form-urlencoded'];
+    if ($xff !== '') {
+        $h[] = 'X-Forwarded-For: ' . $xff;
+    }
+    $body = ['username' => $user, 'password' => $pass];
+    if ($csrf !== '') {
+        $body['csrf_token'] = $csrf;
+    }
+    return httpRequest('POST', '/admin/?op=login', $h, http_build_query($body));
+}
 
-// Login WITH valid CSRF + password must regenerate session and redirect
-$rValidLogin = httpRequest('POST', '/results/stats.php?op=login&lang=tr', [$cookieHeader, 'Content-Type: application/x-www-form-urlencoded'], http_build_query([
-    'csrf_token' => $csrfMatch[1],
-    'password' => 'StrongTestSecret123',
-]));
-assertCond($rValidLogin['status'] === 302, 'results/stats.php authenticates valid CSRF + password with 302 redirect');
-$newCookieLine = $rValidLogin['headers']['set-cookie'][0] ?? '';
-preg_match('/PHPSESSID=([^;]+)/', $newCookieLine, $newSessMatch);
-assertCond(!empty($newSessMatch[1]) && $newSessMatch[1] !== $sessMatch[1], 'results/stats.php regenerates session ID on login (anti-session-fixation)');
+$rLegacy = httpRequest('GET', '/results/stats.php');
+assertCond($rLegacy['status'] === 404, 'legacy results/stats.php is removed (HTTP 404)');
 
-$authCookieHeader = 'Cookie: PHPSESSID=' . $newSessMatch[1];
-$rAuthed = httpRequest('GET', '/results/stats.php?lang=tr', [$authCookieHeader]);
-assertCond($rAuthed['status'] === 200 && str_contains($rAuthed['body'], '245.67 Mbps'), 'results/stats.php displays recorded telemetry entry when authenticated');
+$rAdmin = httpRequest('GET', '/admin/');
+assertCond($rAdmin['status'] === 200, 'admin/ login page loads');
+assertCond(stripos(implode(',', $rAdmin['headers']['x-robots-tag'] ?? []), 'noindex') !== false, 'admin/ sends X-Robots-Tag noindex');
+assertCond(($rAdmin['headers']['x-frame-options'][0] ?? '') === 'DENY' && ($rAdmin['headers']['x-content-type-options'][0] ?? '') === 'nosniff', 'admin/ sends X-Frame-Options DENY and nosniff');
+$preLine = setCookieLine($rAdmin['headers'], 'ST_CSRF_PRE');
+assertCond($preLine !== '' && stripos($preLine, 'HttpOnly') !== false, 'admin/ sets HttpOnly ST_CSRF_PRE cookie');
+$preCookie = cookiesFrom($rAdmin['headers'])['ST_CSRF_PRE'] ?? '';
+preg_match('/name="csrf_token" value="([a-f0-9]{64})"/', $rAdmin['body'], $preCsrfMatch);
+assertCond($preCookie !== '' && !empty($preCsrfMatch[1]), 'admin/ login form carries a signed CSRF token');
+$preCsrf = $preCsrfMatch[1];
+
+$rNoCsrf = loginPost('admin', 'StrongTestSecret123', $preCookie, '');
+assertCond($rNoCsrf['status'] === 403 && setCookieLine($rNoCsrf['headers'], 'ST_ADMIN_TOKEN') === '', 'admin/ rejects login without CSRF token');
+
+$lockIp = '198.51.100.77';
+for ($i = 1; $i <= 5; $i++) {
+    $rBad = loginPost('admin', 'wrong-password-' . $i, $preCookie, $preCsrf, $lockIp);
+    assertCond(in_array($rBad['status'], [200, 429], true) && setCookieLine($rBad['headers'], 'ST_ADMIN_TOKEN') === '', "admin/ rejects wrong password attempt {$i}");
+}
+$rLocked = loginPost('admin', 'StrongTestSecret123', $preCookie, $preCsrf, $lockIp);
+assertCond($rLocked['status'] === 429, 'admin/ locks an IP after 5 failed logins (HTTP 429 even with the right password)');
+
+// PBKDF2-SHA256 bootstrap hash is accepted once and transparently upgraded
+$dbFile = getenv('SQLITE_DB_FILE') ?: '/tmp/test_telemetry.sqlite';
+$pdoTest = new PDO('sqlite:' . $dbFile);
+$pdoTest->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$saltHex = bin2hex(random_bytes(16));
+$pbkdf2 = 'pbkdf2_sha256$600000$' . $saltHex . '$' . hash_pbkdf2('sha256', 'Pbkdf2Secret!2026', hex2bin($saltHex), 600000, 0, false);
+$pdoTest->prepare('INSERT INTO speedtest_admins (username, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)')
+    ->execute(['pbkdf2_tester', $pbkdf2, time(), time()]);
+$rPb = loginPost('pbkdf2_tester', 'Pbkdf2Secret!2026', $preCookie, $preCsrf);
+assertCond($rPb['status'] === 303, 'admin/ accepts a pbkdf2_sha256 bootstrap hash');
+$upgraded = (string) $pdoTest->query("SELECT password_hash FROM speedtest_admins WHERE username = 'pbkdf2_tester'")->fetchColumn();
+assertCond(str_starts_with($upgraded, '$argon2id$') || str_starts_with($upgraded, '$2y$'), 'pbkdf2 hash was upgraded to a native PHP hash on first login');
+
+$rLogin = loginPost('admin', 'StrongTestSecret123', $preCookie, $preCsrf);
+assertCond($rLogin['status'] === 303, 'admin/ authenticates valid credentials with a 303 redirect');
+$tokLine = setCookieLine($rLogin['headers'], 'ST_ADMIN_TOKEN');
+assertCond($tokLine !== '' && stripos($tokLine, 'HttpOnly') !== false, 'admin/ issues an HttpOnly ST_ADMIN_TOKEN cookie');
+$adminToken = cookiesFrom($rLogin['headers'])['ST_ADMIN_TOKEN'] ?? '';
+assertCond(preg_match('/^[a-f0-9]{64}$/', $adminToken) === 1, 'session token is a 256-bit random value');
+$tokenHash = hash('sha256', $adminToken);
+$storedHash = (string) $pdoTest->query("SELECT token_hash FROM speedtest_admin_sessions WHERE token_hash = '" . $tokenHash . "'")->fetchColumn();
+assertCond($storedHash === $tokenHash && $pdoTest->query("SELECT COUNT(*) FROM speedtest_admin_sessions WHERE token_hash = '" . $adminToken . "'")->fetchColumn() == 0, 'only the SHA-256 of the session token is stored in the database');
+$authH = ['Cookie: ST_ADMIN_TOKEN=' . $adminToken];
+
+$rOv = httpRequest('GET', '/admin/?tab=overview', $authH);
+assertCond($rOv['status'] === 200 && str_contains($rOv['body'], 'Genel Bakış') && str_contains($rOv['body'], 'trafficChart'), 'admin/ overview tab renders dashboard');
+$rTests = httpRequest('GET', '/admin/?tab=tests', $authH);
+assertCond($rTests['status'] === 200 && str_contains($rTests['body'], '245.67'), 'admin/ tests tab lists the recorded telemetry result');
+$rSec = httpRequest('GET', '/admin/?tab=security', $authH);
+assertCond($rSec['status'] === 200 && str_contains($rSec['body'], 'pbkdf2_tester'), 'admin/ security tab lists admin accounts');
+$rSys = httpRequest('GET', '/admin/?tab=system', $authH);
+assertCond($rSys['status'] === 200 && str_contains($rSys['body'], PHP_VERSION), 'admin/ system tab reports the PHP version');
+$rEn = httpRequest('GET', '/admin/?tab=overview&lang=en', $authH);
+assertCond(str_contains($rEn['body'], 'Overview'), 'admin/ English UI is available');
+
+$rCsv = httpRequest('GET', '/admin/?action=export_csv', $authH);
+assertCond(str_contains(implode(',', $rCsv['headers']['content-type'] ?? []), 'text/csv') && str_contains($rCsv['body'], '245.67'), 'admin/ exports records as CSV');
+
+preg_match('/name="csrf_token" value="([a-f0-9]{64})"/', $rTests['body'], $adminCsrfMatch);
+$adminCsrf = $adminCsrfMatch[1] ?? '';
+assertCond($adminCsrf !== '', 'admin/ pages carry a per-session CSRF token');
+$postH = array_merge($authH, ['Content-Type: application/x-www-form-urlencoded']);
+
+$rBadCsrf = httpRequest('POST', '/admin/?tab=tests', $postH, http_build_query(['action' => 'delete_test', 'id' => $testId, 'csrf_token' => str_repeat('0', 64)]));
+assertCond($rBadCsrf['status'] === 403, 'admin/ rejects state-changing POST with a wrong CSRF token');
+
+$rUnlock = httpRequest('POST', '/admin/?tab=security', $postH, http_build_query(['action' => 'unlock_ip', 'ip' => $lockIp, 'csrf_token' => $adminCsrf]));
+assertCond($rUnlock['status'] === 303, 'admin/ unlocks a locked IP address');
+$rAfterUnlock = loginPost('admin', 'StrongTestSecret123', $preCookie, $preCsrf, $lockIp);
+assertCond($rAfterUnlock['status'] === 303, 'unlocked IP can sign in again');
+
+$rAudit = httpRequest('POST', '/admin/?tab=system', $postH, http_build_query(['action' => 'cleanup_tests', 'mode' => 'audit', 'csrf_token' => $adminCsrf]));
+assertCond($rAudit['status'] === 303, 'admin/ maintenance cleanup works');
+
+$rDel = httpRequest('POST', '/admin/?tab=tests', $postH, http_build_query(['action' => 'delete_test', 'id' => $testId, 'csrf_token' => $adminCsrf]));
+assertCond($rDel['status'] === 303 && str_contains(implode(',', $rDel['headers']['location'] ?? []), 'flash=deleted'), 'admin/ deletes a test record');
+$rGone = httpRequest('GET', '/results/json.php?id=' . rawurlencode($testId));
+assertCond($rGone['body'] === '{}', 'deleted test record is gone');
+
+$rOut = httpRequest('POST', '/admin/', $postH, http_build_query(['action' => 'logout', 'csrf_token' => $adminCsrf]));
+assertCond($rOut['status'] === 303, 'admin/ logout redirects');
+$rAfterOut = httpRequest('GET', '/admin/?tab=overview', $authH);
+assertCond(str_contains($rAfterOut['body'], 'name="password"') && !str_contains($rAfterOut['body'], 'trafficChart'), 'revoked session token no longer grants access');
 
 // 6. Verify XSS escaping in docker/standalone.php and docker/frontend.php
 foreach (['docker/standalone.php', 'docker/frontend.php'] as $dockerEntry) {

@@ -34,6 +34,7 @@ fi
 if [[ "$TELEMETRY" == "true" && ( "$MODE" == "frontend" || "$MODE" == "standalone" ) ]]; then
   cp /speedtest/settings.json /var/www/html/settings.json
   cp -r /speedtest/results /var/www/html/results
+  cp -r /speedtest/admin /var/www/html/admin
 
   if [ "$MODE" == "frontend" ]; then
     mkdir -p /var/www/html/backend
@@ -52,5 +53,5 @@ if [ "$WEBPORT" != "80" ]; then
   sed -i "s/*:80>/*:$WEBPORT>/g" /etc/apache2/sites-available/000-default.conf
 fi
 
-echo "Hız Testi / Speedtest (PHP 8.6) hazır. Apache başlatılıyor..."
+echo "Hiz Testi / Speedtest (PHP 8.6) ready. Starting Apache..."
 exec apache2-foreground

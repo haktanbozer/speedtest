@@ -2,37 +2,62 @@
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/haktanbozer/speedtest)
 
-Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında tek tıkla çalıştırabileceğiniz; **Türkçe (birincil)** ve **İngilizce (ikincil)** dil destekli, **PHP 8.6** uyumlu, güvenli ve yüksek performanslı HTML5 İnternet Hız Testi uygulaması.
+Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında çalıştırabileceğiniz; **Türkçe (birincil)** ve **İngilizce (ikincil)** dil destekli, **PHP 8.6** uyumlu, güvenli HTML5 İnternet Hız Testi uygulaması.
+
+## 🚀 Özellikler (TR)
+
+* **Çift dilli arayüz (TR / EN)**, Koyu/Açık tema, `Mbps` / `MB/s`, çoklu/tekli akış, canlı grafik, bağlantı kalitesi analizi, IP gizleme, yerel test geçmişi.
+* **Kararlılık Testi** (`stability.html`): ping, jitter ve paket kaybı izleme, CSV indirme.
+* **Telemetri + paylaşılabilir sonuç kartı** (`results/`), gizlilik politikası penceresi.
+* **Veritabanı destekli Yönetim Paneli** (`admin/`): aşağıya bakın.
+* PHP 8.6, SSRF/IP doğrulaması, sıkı CSP ve güvenlik başlıkları, GitHub Actions ile PHP 8.6 + Playwright uçtan uca testi.
+
+### 🔐 Yönetim Paneli (`/admin/`)
+
+* Kullanıcılar, parola özetleri (**Argon2id / Bcrypt**), oturumlar ve giriş denemeleri **veritabanında** (`speedtest_admins`, `speedtest_admin_sessions`, `speedtest_login_attempts`) saklanır; tablolar ilk istekte otomatik oluşturulur, `speedtest_users` tablosuna dokunulmaz.
+* Oturum anahtarı tarayıcıda yalnızca rastgele 256-bit `HttpOnly` çerezdir; veritabanında SHA-256 özeti tutulur. PHP `session_start()` kullanılmaz.
+* **Brute-force koruması:** 15 dakikada 5 hatalı giriş yapan IP kilitlenir (HTTP 429), panelden kilit açılabilir.
+* Tüm işlemler CSRF korumalıdır; panel `noindex`, `X-Frame-Options: DENY` ve sıkı CSP gönderir.
+* Özellikler: genel bakış ve 14 günlük grafik, kayıt arama/filtreleme/silme, CSV dışa aktarma, hesap ve yönetici yönetimi, aktif oturumları kapatma, bakım araçları.
+* **İlk kurulum:** İlk yönetici, sunucudaki gizli ayardan otomatik oluşturulur (herkese açık kayıt formu yoktur):
+  * `ADMIN_USER` (varsayılan `admin`) ve `ADMIN_PASSWORD` (veya `PASSWORD`) ortam değişkenleri, **ya da**
+  * `results/telemetry_settings.php` içinde `$admin_initial_username` ve `$admin_initial_password_hash`.
+* **Klasör adı serbesttir:** `admin/` klasörünü `yonetici/` gibi başka bir adla yayınlayabilirsiniz; tüm yollar göreceli olduğu için değişiklik gerekmez.
+* **Parolayı unutursanız:** phpMyAdmin'de `TRUNCATE TABLE speedtest_admins;` çalıştırın ve ilk kurulum ayarını yeniden tanımlayıp paneli yenileyin.
+* Eski `results/stats.php` ve `results/sanitycheck.php` kaldırılmıştır; `.htaccess` bu adreslere `404` döndürür.
+
+### ☁️ GitHub Codespaces
+
+1. **`Code` → `Codespaces` → `Create codespace`**
+2. PHP 8.6 sunucusu `8080` portunda otomatik başlar. Yönetim paneli için `ADMIN_PASSWORD` tanımlayın (`TELEMETRY` ve veritabanı ayarı gerekir).
+3. Manuel başlatma: `bash .devcontainer/start-server.sh`
+
+### 🐳 Docker
+
+```bash
+docker build -t speedtest .
+docker run -d -p 8080:80 -e TELEMETRY=true -e ADMIN_USER=admin -e ADMIN_PASSWORD='uzun-bir-parola' speedtest
+# Yönetim paneli: http://localhost:8080/admin/
+```
 
 ---
 
-## 🚀 Öne Çıkan Özellikler (TR)
+## 🌐 English Overview
 
-* **Çift Dilli Modern Arayüz (TR / EN):** Varsayılan olarak Türkçe açılır; üst bardan sayfa yenilenmeden anında İngilizce (`EN`) veya Türkçe (`TR`) diline geçilebilir.
-* **Canlı Hız Göstergesi ve Dalga Grafiği:** Yüksek DPI Canvas hız kadranı, gerçek zamanlı İndirme/Yükleme grafiği, Tepe (Peak) hız takibi, `Mbps` / `MB/s` birim dönüşümü ve Çoklu / Tekli akış testi modu.
-* **Bağlantı Kalitesi Analizi:** Ölçülen hız, ping ve jitter değerlerine göre **4K Yayın**, **Görüntülü Görüşme** ve **Çevrimiçi Oyun** uygunluk derecelendirmesi.
-* **Gizlilik ve Güvenlik:** Tek tıkla IP maskeleme (ekran paylaşımı/yayın için), SSRF/IP doğrulama koruması, CSRF korumalı ve `hash_equals` doğrulamalı telemetri yönetim paneli, sıkılaştırılmış CSP ve HTTP güvenlik başlıkları.
-* **PHP 8.6 & Optimize Motor:** Monotonik zamanlayıcı (`performance.now()`), `crypto.getRandomValues` tabanlı hızlı yükleme verisi üretimi, Web Worker bellek sızıntısı koruması ve 12 paralel işçili (`PHP_CLI_SERVER_WORKERS=12`) PHP 8.6 Codespaces & Docker altyapısı.
+A modernized, hardened self-hosted HTML5 speed test on the LibreSpeed engine, verified on **PHP 8.6**, with **Turkish (`TR`)** as primary and **English (`EN`)** as secondary UI language.
 
-### ☁️ GitHub Codespaces ile Bulutta Çalıştırma
-
-1. Reponun üst kısmındaki **`Code`** → **`Codespaces`** sekmesine tıklayın ve **`Create codespace`** butonuna basın.
-2. Konteyner açıldığında **PHP 8.6** sunucusu `8080` portunda otomatik olarak başlar ve önizleme penceresi açılır.
-3. Sunucuyu manuel yeniden başlatmak isterseniz terminalde şu komutu çalıştırabilirsiniz:
-   ```bash
-   bash .devcontainer/start-server.sh
-   ```
-
----
-
-## 🌐 English Overview (EN)
-
-A modernized, hardened, and optimized self-hosted HTML5 Speedtest powered by the open-source LibreSpeed engine, verified on **PHP 8.6**, featuring **Turkish (`TR`)** as primary and **English (`EN`)** as secondary UI language.
-
-### Key Highlights
-* **Instant TR / EN Localization & Dark/Light Themes:** Zero external frontend dependencies, responsive glassmorphism UI, `Mbps` / `MB/s` toggle, Multi-Stream vs. Single-Stream diagnostics, IP privacy masking, multi-server selector, and local test history.
-* **Security & Stability Hardened:** Strict IP validation (`FILTER_VALIDATE_IP`), SSRF & timeout protection on ISP lookup, non-executable JSON temp caching, CSRF + timing-safe authentication (`hash_equals`) on `results/stats.php`, and strict Content-Security-Policy.
-* **Cloud, CI & Docker Ready:** Pre-configured `.devcontainer/` for 1-click **GitHub Codespaces** (`PHP 8.6` with 12 parallel workers), `php:8.6-apache` `Dockerfile`, and automated GitHub Actions E2E verification (PHP 8.6 + Playwright Chromium).
+* Bilingual UI, dark/light themes, unit and stream-mode switches, live chart, quality insights, IP masking, local history, **Stability Test** (ping / jitter / packet loss + CSV).
+* Telemetry with shareable result cards, privacy-policy dialog.
+* **Database-backed Admin Panel** (`admin/`):
+  * Admin users, **Argon2id/Bcrypt** password hashes, sessions and login attempts live in the database (tables are created automatically; `speedtest_users` is untouched).
+  * Cookie holds only a random 256-bit `HttpOnly` token (SHA-256 stored server-side); no PHP sessions.
+  * **Brute-force lockout:** 5 failed logins in 15 minutes lock the IP (HTTP 429); unlock from the panel.
+  * CSRF on every action, `noindex`, `X-Frame-Options: DENY`, strict CSP.
+  * Dashboard with 14-day chart, record search/filter/delete, CSV export, admin and session management, maintenance tools.
+  * First admin is seeded from secret server config (no public signup): `ADMIN_USER` / `ADMIN_PASSWORD` (or `PASSWORD`) environment variables, or `$admin_initial_username` / `$admin_initial_password_hash` in `results/telemetry_settings.php`.
+  * The folder can be renamed (for example `yonetici/`) because all paths are relative.
+  * Lost password: run `TRUNCATE TABLE speedtest_admins;` in phpMyAdmin and set the initial credentials again.
+* Legacy `results/stats.php` and `results/sanitycheck.php` are removed and answer `404`.
 
 ## 📄 Lisans / License
 

@@ -142,6 +142,55 @@ async function run() {
   await page.click('#startBtn'); // Stop stability test
   console.log('[PASS] Modernized bilingual Stability Test (stability.html) live sampling verified');
 
+  // 11. Verify Database-Backed Admin Panel (/admin/) UI, TR/EN toggle, Login, Tabs & Logout
+  await page.goto(`${BASE_URL}/admin/`, { waitUntil: 'networkidle' });
+  assert.equal(await page.getAttribute('html', 'lang'), 'tr');
+  assert.ok((await page.textContent('h1')).includes('Yönetim Paneli'));
+
+  // Switch to English and back to Turkish on Login screen
+  await page.click('header .tools a[href*="lang=en"]');
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.getAttribute('html', 'lang'), 'en');
+  assert.ok((await page.textContent('h1')).includes('Admin Panel'));
+
+  await page.click('header .tools a[href*="lang=tr"]');
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.getAttribute('html', 'lang'), 'tr');
+
+  // Sign in with seeded admin credentials
+  await page.fill('input[name="username"]', 'admin');
+  await page.fill('input[name="password"]', 'StrongTestSecret123');
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle' }),
+    page.click('form.login-card button[type="submit"]')
+  ]);
+
+  assert.ok((await page.textContent('.tabs .tab.active')).includes('Genel Bakış'));
+  const kpiCount = await page.locator('.kpis .kpi').count();
+  assert.equal(kpiCount, 6, 'Expected 6 KPI cards on admin overview dashboard');
+
+  // Navigate through Tests, Security, and System tabs
+  await page.click('.tabs a[href*="tab=tests"]');
+  await page.waitForLoadState('networkidle');
+  const testRowCount = await page.locator('table tbody tr').count();
+  assert.ok(testRowCount >= 1, 'Expected recorded browser speedtest row in Admin Tests table');
+
+  await page.click('.tabs a[href*="tab=security"]');
+  await page.waitForLoadState('networkidle');
+  assert.ok((await page.textContent('body')).includes('Aktif Oturumlar'));
+
+  await page.click('.tabs a[href*="tab=system"]');
+  await page.waitForLoadState('networkidle');
+  assert.ok((await page.textContent('body')).includes('8.6'));
+
+  // Sign out via CSRF-protected logout form
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle' }),
+    page.click('header .tools button.danger')
+  ]);
+  assert.equal(await page.locator('form.login-card input[name="password"]').count(), 1);
+  console.log('[PASS] Database-backed Admin Panel (/admin/) TR/EN, Dashboard, Tabs & Logout verified');
+
   assert.deepEqual(pageErrors, [], `Uncaught page errors detected: ${pageErrors.join('; ')}`);
   assert.deepEqual(consoleErrors, [], `Browser console errors detected: ${consoleErrors.join('; ')}`);
   console.log('[PASS] Zero browser console or CSP errors');

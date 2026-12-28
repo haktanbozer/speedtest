@@ -26,6 +26,7 @@ RUN mkdir -p /speedtest/
 COPY backend/ /speedtest/backend/
 COPY results/*.php /speedtest/results/
 COPY results/*.ttf /speedtest/results/
+COPY admin/ /speedtest/admin/
 COPY images/ /speedtest/images/
 COPY *.js /speedtest/
 COPY index.html /speedtest/index.html

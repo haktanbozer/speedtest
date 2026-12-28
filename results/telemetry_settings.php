@@ -2,8 +2,13 @@
 
 // Type of db: "mysql", "sqlite" or "postgresql"
 $db_type = getenv('DB_TYPE') ?: 'sqlite';
-// Password to login to stats.php. Change this or set PASSWORD env variable!
+// Legacy value, only used once to seed the first admin account when no hash is set below.
+// Prefer ADMIN_PASSWORD or $admin_initial_password_hash. Leave empty on production.
 $stats_password = getenv('PASSWORD') ?: 'PASSWORD';
+// First admin account (created automatically in the database on the first admin panel request)
+$admin_initial_username = getenv('ADMIN_USER') ?: 'admin';
+// Optional pre-computed hash: password_hash() output or pbkdf2_sha256$600000$<salt_hex>$<hash_hex>
+$admin_initial_password_hash = '';
 // If set to true, test IDs will be obfuscated to prevent users from guessing URLs of other tests
 $enable_id_obfuscation = strtolower((string) getenv('ENABLE_ID_OBFUSCATION')) === 'true';
 // If set to true, IP addresses will be redacted from IP and ISP info fields, as well as the log
