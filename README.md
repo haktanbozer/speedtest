@@ -37,9 +37,28 @@ Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında çalıştırabilec
 
 ```bash
 docker build -t speedtest .
-docker run -d -p 8080:80 -e TELEMETRY=true -e ADMIN_USER=admin -e ADMIN_PASSWORD='uzun-bir-parola' speedtest
+docker run -d -p 8080:80 -v speedtest-data:/database -e TELEMETRY=true -e ADMIN_USER=admin -e ADMIN_PASSWORD='uzun-bir-parola' speedtest
 # Yönetim paneli: http://localhost:8080/admin/
 ```
+
+`/database` (kayıtlar, yöneticiler ve ID gizleme anahtarı) `speedtest-data` diskinde kalır; `-v` olmadan konteyner silinince kaybolur.
+
+### ⚙️ Diğer Ayarlar (ortam değişkenleri)
+
+* `TIMEZONE` (varsayılan `Europe/Istanbul`): Paneldeki, CSV'deki ve sonuç kartındaki saatler. Veritabanında kayıtlar UTC tutulur.
+* `TELEMETRY_RATE_LIMIT` (varsayılan `60`): Bir IP'nin saatte kaydedebileceği sonuç sayısı; `0` sınırı kaldırır.
+
+### 🌍 nginx
+
+`.htaccess` yalnızca Apache'de çalışır. nginx kullanıyorsanız aynı korumayı `server` bloğuna ekleyin:
+
+```nginx
+location ~ /(\.user\.ini|\.ht.*|[^/]*\.(sql|sqlite)|telemetry_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_db\.php)$ { deny all; }
+location ~ ^/(\.git|\.github|\.devcontainer|docker|tests)(/|$) { deny all; }
+client_max_body_size 128m;
+```
+
+Bu satırlar, PHP'yi işleyen `location ~ \.php$` bloğundan önce gelmelidir.
 
 ---
 
@@ -59,6 +78,9 @@ A modernized, hardened self-hosted HTML5 speed test on the LibreSpeed engine, co
   * First admin is seeded from secret server config (no public signup): `ADMIN_USER` / `ADMIN_PASSWORD` (or `PASSWORD`) environment variables, or `$admin_initial_username` / `$admin_initial_password_hash` in `results/telemetry_settings.php`.
   * The folder can be renamed (for example `yonetici/`) because all paths are relative.
   * Lost password: run `TRUNCATE TABLE speedtest_admins;` in phpMyAdmin and set the initial credentials again.
+* Settings: `TIMEZONE` (default `Europe/Istanbul`) for displayed times, `TELEMETRY_RATE_LIMIT` (default `60` results per IP per hour, `0` = unlimited).
+* Docker: mount `/database` (`-v speedtest-data:/database`) to keep results, admins and the ID salt.
+* nginx ignores `.htaccess`; add the `location` rules from the nginx section above to your `server` block.
 * Legacy `results/stats.php` and `results/sanitycheck.php` are removed and answer `404`.
 
 ## 📄 Lisans / License

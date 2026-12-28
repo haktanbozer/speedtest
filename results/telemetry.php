@@ -52,6 +52,11 @@ function sanitizeMetric($val): string
 }
 
 $ip = getClientIp();
+if (!isWithinTelemetryRateLimit($ip, (int) ($telemetry_rate_limit ?? 60))) {
+    http_response_code(429);
+    header('Retry-After: ' . (3600 - time() % 3600));
+    exit;
+}
 $ispinfo = sanitizeBoundedString($_POST['ispinfo'] ?? '', 4096);
 $extra = sanitizeBoundedString($_POST['extra'] ?? '', 2048);
 $ua = sanitizeBoundedString($_SERVER['HTTP_USER_AGENT'] ?? '', 512);

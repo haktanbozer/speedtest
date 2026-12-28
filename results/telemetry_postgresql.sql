@@ -32,7 +32,6 @@ SET search_path = public, pg_catalog;
 
 SET default_tablespace = '';
 
-SET default_with_oids = false;
 
 --
 -- Name: speedtest_users; Type: TABLE; Schema: public; Owner: speedtest
@@ -105,6 +104,8 @@ SELECT pg_catalog.setval('speedtest_users_id_seq', 1, true);
 
 ALTER TABLE ONLY speedtest_users
     ADD CONSTRAINT speedtest_users_pkey PRIMARY KEY (id);
+
+CREATE INDEX idx_speedtest_users_timestamp ON speedtest_users ("timestamp");
 
 
 --

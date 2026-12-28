@@ -5,6 +5,45 @@ require_once __DIR__ . '/idObfuscation.php';
 
 define('TELEMETRY_SETTINGS_FILE', __DIR__ . '/telemetry_settings.php');
 
+/** Largest value of the integer id column on MySQL and PostgreSQL. */
+const DB_MAX_ID = 2147483647;
+
+/**
+ * Database timestamps are stored in UTC and shown in this zone (TIMEZONE, default Europe/Istanbul).
+ */
+function displayTimezone(): DateTimeZone
+{
+    try {
+        return new DateTimeZone(getenv('TIMEZONE') ?: 'Europe/Istanbul');
+    } catch (Throwable $ignored) {
+        return new DateTimeZone('UTC');
+    }
+}
+
+/**
+ * Converts a stored UTC timestamp to the display zone; unparsable values are returned unchanged.
+ */
+function utcToDisplay(string $utc, string $format = 'Y-m-d H:i:s'): string
+{
+    if ($utc === '') {
+        return '';
+    }
+    try {
+        $date = new DateTimeImmutable($utc, new DateTimeZone('UTC'));
+    } catch (Throwable $ignored) {
+        return $utc;
+    }
+    return $date->setTimezone(displayTimezone())->format($format);
+}
+
+/**
+ * Converts a date-time entered in the display zone to a UTC value for queries.
+ */
+function displayToUtc(string $local): string
+{
+    return (new DateTimeImmutable($local, displayTimezone()))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+}
+
 /**
  * @return PDO|false
  */
@@ -37,7 +76,10 @@ function getPdo()
                 . ';dbname=' . $MySql_databasename
                 . ';charset=utf8mb4';
 
-            return new PDO($dsn, $MySql_username, $MySql_password, $pdoOptions);
+            $pdo = new PDO($dsn, $MySql_username, $MySql_password, $pdoOptions);
+            $pdo->exec("SET time_zone = '+00:00'");
+
+            return $pdo;
         }
 
         if ($db_type === 'sqlite') {
@@ -63,6 +105,7 @@ function getPdo()
                     `log` TEXT
                 );
             ');
+            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_speedtest_users_timestamp ON speedtest_users (`timestamp`)');
 
             return $pdo;
         }
@@ -72,15 +115,77 @@ function getPdo()
                 return false;
             }
 
-            $dsn = 'pgsql:host=' . $PostgreSql_hostname . ';dbname=' . $PostgreSql_databasename;
+            $dsn = 'pgsql:host=' . $PostgreSql_hostname . (isset($PostgreSql_port) ? ';port=' . $PostgreSql_port : '')
+                . ';dbname=' . $PostgreSql_databasename;
 
-            return new PDO($dsn, $PostgreSql_username, $PostgreSql_password, $pdoOptions);
+            $pdo = new PDO($dsn, $PostgreSql_username, $PostgreSql_password, $pdoOptions);
+            $pdo->exec("SET TIME ZONE 'UTC'");
+
+            return $pdo;
         }
     } catch (Throwable $ignored) {
         return false;
     }
 
     return false;
+}
+
+/**
+ * Counts a result submission and tells whether the client is still within its hourly limit.
+ *
+ * Only a hash of the address (the /64 network for IPv6) is kept, and rows are dropped once their hour is over.
+ * Database problems never block a submission.
+ */
+function isWithinTelemetryRateLimit(string $ip, int $limitPerHour): bool
+{
+    if ($limitPerHour <= 0) {
+        return true;
+    }
+    $pdo = getPdo();
+    if (!($pdo instanceof PDO)) {
+        return true;
+    }
+
+    $packed = (string) @inet_pton($ip);
+    $client = strlen($packed) === 16 ? substr($packed, 0, 8) : $packed;
+    $window = intdiv(time(), 3600);
+    $key = hash('sha256', $window . '|' . $client);
+
+    $increment = static function () use ($pdo, $key): bool {
+        $stmt = $pdo->prepare('UPDATE speedtest_rate_limits SET hits = hits + 1 WHERE rate_key = :k');
+        $stmt->execute([':k' => $key]);
+        return $stmt->rowCount() > 0;
+    };
+
+    try {
+        try {
+            $counted = $increment();
+        } catch (Throwable $ignored) {
+            $pdo->exec('CREATE TABLE IF NOT EXISTS speedtest_rate_limits (
+                rate_key CHAR(64) NOT NULL PRIMARY KEY,
+                time_window BIGINT NOT NULL,
+                hits INT NOT NULL
+            )');
+            $counted = false;
+        }
+        if (!$counted) {
+            $pdo->prepare('DELETE FROM speedtest_rate_limits WHERE time_window < :w')->execute([':w' => $window]);
+            try {
+                $pdo->prepare('INSERT INTO speedtest_rate_limits (rate_key, time_window, hits) VALUES (:k, :w, 1)')
+                    ->execute([':k' => $key, ':w' => $window]);
+            } catch (Throwable $ignored) {
+                $increment(); // a parallel request inserted the row first
+            }
+        }
+        $stmt = $pdo->prepare('SELECT hits FROM speedtest_rate_limits WHERE rate_key = :k');
+        $stmt->execute([':k' => $key]);
+        $hits = (int) $stmt->fetchColumn();
+        $stmt->closeCursor();
+
+        return $hits <= $limitPerHour;
+    } catch (Throwable $ignored) {
+        return true;
+    }
 }
 
 function isObfuscationEnabled(): bool

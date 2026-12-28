@@ -19,14 +19,16 @@ Here's a list of additional environment variables available in this mode:
 * __`TELEMETRY`__: Whether to enable telemetry or not. Default value: `false`
 * __`ENABLE_ID_OBFUSCATION`__: When set to true with telemetry enabled, test IDs are obfuscated, to avoid exposing the database internal sequential IDs. Default value: `false`
 * __`REDACT_IP_ADDRESSES`__: When set to true with telemetry enabled, IP addresses and hostnames are redacted from the collected telemetry, for better privacy. Default value: `false`
-* __`PASSWORD`__: Password to access the stats page. If not set, stats page will not allow accesses.
+* __`PASSWORD`__: Initial password of the admin panel (`ADMIN_USER` and `ADMIN_PASSWORD` can be used instead). If not set, no admin account is created.
+* __`TIMEZONE`__: Time zone of the times shown in the admin panel, CSV export and result images. Default value: `Europe/Istanbul`
+* __`TELEMETRY_RATE_LIMIT`__: Maximum number of results stored per IP and hour, `0` for no limit. Default value: `60`
 * __`EMAIL`__: Email address for GDPR requests. Must be specified when telemetry is enabled.
 * __`IPINFO_APIKEY`__: API key for ipinfo.io. Optional, but required if you expect to serve a large number of tests
 * __`DISABLE_IPINFO`__: If set to true, ISP info and distance will not be fetched from ipinfo.io. Default: value: `false`
 * __`DISTANCE`__: When `DISABLE_IPINFO` is set to false, this specifies how the distance from the server is measured. Can be either `km` for kilometers, `mi` for miles, or an empty string to disable distance measurement. Default value: `km`
 * __`WEBPORT`__: Allows choosing a custom port for the included web server. Default value: `80`. Note that you will have to expose it through docker with the -p argument
 
-If telemetry is enabled, a stats page will be available at `http://your.server/results/stats.php`, but a password must be specified.
+If telemetry is enabled, an admin panel is available at `http://your.server/admin/`. Set `ADMIN_PASSWORD` (or `PASSWORD`) to create the first account, and mount `/database` (`-v speedtest-data:/database`) to keep the data when the container is replaced.
 
 ###### Example
 This command starts LibreSpeed in standalone mode, with the default settings, on port 80:
@@ -93,7 +95,9 @@ Here's a list of additional environment variables available in this mode:
 * __`TELEMETRY`__: Whether to enable telemetry or not. Default value: `false`
 * __`ENABLE_ID_OBFUSCATION`__: When set to true with telemetry enabled, test IDs are obfuscated, to avoid exposing the database internal sequential IDs. Default value: `false`
 * __`REDACT_IP_ADDRESSES`__: When set to true with telemetry enabled, IP addresses and hostnames are redacted from the collected telemetry, for better privacy. Default value: `false`
-* __`PASSWORD`__: Password to access the stats page. If not set, stats page will not allow accesses.
+* __`PASSWORD`__: Initial password of the admin panel (`ADMIN_USER` and `ADMIN_PASSWORD` can be used instead). If not set, no admin account is created.
+* __`TIMEZONE`__: Time zone of the times shown in the admin panel, CSV export and result images. Default value: `Europe/Istanbul`
+* __`TELEMETRY_RATE_LIMIT`__: Maximum number of results stored per IP and hour, `0` for no limit. Default value: `60`
 * __`EMAIL`__: Email address for GDPR requests. Must be specified when telemetry is enabled.
 * __`DISABLE_IPINFO`__: If set to true, ISP info and distance will not be fetched from ipinfo.io. Default: value: `false`
 * __`DISTANCE`__: When `DISABLE_IPINFO` is set to false, this specifies how the distance from the server is measured. Can be either `km` for kilometers, `mi` for miles, or an empty string to disable distance measurement. Default value: `km`

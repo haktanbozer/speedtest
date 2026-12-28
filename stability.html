@@ -9,22 +9,10 @@
   <meta name="language" content="Turkish" />
   <meta name="revisit-after" content="1 days" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com; worker-src 'self' blob:; connect-src 'self' https: http:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https: http:;" />
   <title>Kararlılık Testi | Ping & Paket Kaybı Analizi</title>
   <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
   <link rel="alternate icon" href="favicon.ico" />
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    if (location.hostname !== "127.0.0.1" && location.hostname !== "localhost") {
-      var gs = document.createElement("script");
-      gs.async = true;
-      gs.src = "https://www.googletagmanager.com/gtag/js?id=UA-113504045-1";
-      document.head.appendChild(gs);
-      gtag("js", new Date());
-      gtag("config", "UA-113504045-1");
-    }
-  </script>
   <style>
     :root {
       --bg: #060a14;
@@ -60,7 +48,7 @@
       --border-strong: rgba(15, 23, 42, 0.18);
       --text: #0f172a;
       --text-muted: #64748b;
-      --dl: #0284c7;
+      --dl: #0369a1;
       --dl-soft: rgba(2, 132, 199, 0.12);
       --ul: #059669;
       --ul-soft: rgba(5, 150, 105, 0.12);
@@ -73,6 +61,17 @@
     }
 
     * { box-sizing: border-box; }
+
+    button, input, select { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--dl);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
 
     body {
       margin: 0;
@@ -415,7 +414,7 @@
 
         <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()"></button>
 
-        <div class="segmented" role="group" aria-label="Language">
+        <div class="segmented" role="group" id="langGroup" aria-label="Dil">
           <button type="button" id="langTr" class="active" onclick="setLanguage('tr')">TR</button>
           <button type="button" id="langEn" onclick="setLanguage('en')">EN</button>
         </div>
@@ -527,6 +526,11 @@
         btnStart: "Başlat",
         btnStop: "Durdur",
         btnFinding: "Sunucu Aranıyor...",
+        btnRetry: "Sunucuyu Tekrar Dene",
+        ariaLang: "Dil",
+        ariaDuration: "Süre",
+        ariaTarget: "Hedef",
+        ariaServer: "Sunucu",
         btnReset: "Sıfırla",
         metricsHeading: "Anlık Hat Kalitesi ve İstatistikler",
         lblCur: "Anlık",
@@ -562,6 +566,11 @@
         btnStart: "Start",
         btnStop: "Stop",
         btnFinding: "Finding Server...",
+        btnRetry: "Retry Server",
+        ariaLang: "Language",
+        ariaDuration: "Duration",
+        ariaTarget: "Target",
+        ariaServer: "Server",
         btnReset: "Reset",
         metricsHeading: "Real-Time Line Quality & Statistics",
         lblCur: "Current",
@@ -588,7 +597,15 @@
       theme: "st_theme_v2"
     };
 
-    let currentLang = localStorage.getItem(STORAGE_KEYS.lang) === "en" ? "en" : "tr";
+    // A saved choice wins; otherwise Turkish, or English when the browser lists no Turkish at all
+    function detectLanguage() {
+      const saved = localStorage.getItem(STORAGE_KEYS.lang);
+      if (saved === "tr" || saved === "en") return saved;
+      const preferred = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "tr"];
+      return preferred.some(function (l) { return /^tr\b/i.test(l); }) ? "tr" : "en";
+    }
+
+    let currentLang = detectLanguage();
     let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) === "light" ? "light" : "dark";
 
     let serverList = [];
@@ -615,12 +632,18 @@
       return (I18N[currentLang] && I18N[currentLang][key]) || I18N.tr[key] || key;
     }
 
-    function setLanguage(lang) {
+    // Marks one button of a segmented group as selected, visually and for screen readers
+    function setPressed(id, on) {
+      I(id).classList.toggle("active", on);
+      I(id).setAttribute("aria-pressed", String(on));
+    }
+
+    function setLanguage(lang, remember) {
       currentLang = lang === "en" ? "en" : "tr";
-      localStorage.setItem(STORAGE_KEYS.lang, currentLang);
+      if (remember !== false) localStorage.setItem(STORAGE_KEYS.lang, currentLang);
       document.documentElement.lang = currentLang;
-      I("langTr").classList.toggle("active", currentLang === "tr");
-      I("langEn").classList.toggle("active", currentLang === "en");
+      setPressed("langTr", currentLang === "tr");
+      setPressed("langEn", currentLang === "en");
       applyTranslations();
     }
 
@@ -645,6 +668,10 @@
       I("dur300").textContent = t("dur300");
       I("optLocal").textContent = t("optLocal");
       I("resetBtn").textContent = t("btnReset");
+      I("langGroup").setAttribute("aria-label", t("ariaLang"));
+      I("durationSelect").setAttribute("aria-label", t("ariaDuration"));
+      I("targetSelect").setAttribute("aria-label", t("ariaTarget"));
+      I("serverSelect").setAttribute("aria-label", t("ariaServer"));
       I("lblMetricsHeading").textContent = t("metricsHeading");
       I("lblCur").textContent = t("lblCur");
       I("lblAvg").textContent = t("lblAvg");
@@ -710,6 +737,11 @@
         const t0 = performance.now();
         xhr.timeout = 2000;
         xhr.onload = function () {
+          if (xhr.status < 200 || xhr.status >= 300) {
+            srv.pingT = -1;
+            finishOne();
+            return;
+          }
           const rtt = performance.now() - t0;
           srv.pingT = rtt;
           if (best === null || rtt < best.pingT) best = srv;
@@ -764,8 +796,8 @@
         btn.disabled = true;
         btn.textContent = t("btnFinding");
       } else {
-        btn.disabled = !canStartTest();
-        btn.textContent = t("btnStart");
+        btn.disabled = false;
+        btn.textContent = canStartTest() ? t("btnStart") : t("btnRetry");
       }
     }
 
@@ -775,6 +807,8 @@
         stopTest();
       } else if (canStartTest()) {
         startTest();
+      } else if (!serverDiscoveryPending) {
+        discoverServers();
       }
     }
 
@@ -800,7 +834,7 @@
         workerSettings.url_ping = joinServerUrl(selectedServer.server, selectedServer.pingURL);
       }
 
-      const currentWorker = new Worker("stability_worker.js?v=2.1");
+      const currentWorker = new Worker("stability_worker.js?v=2.2");
       worker = currentWorker;
       worker.onmessage = function (e) {
         if (worker !== currentWorker) return;
@@ -989,7 +1023,7 @@
         ctx.moveTo(padL, y);
         ctx.lineTo(padL + plotW, y);
         ctx.stroke();
-        ctx.fillText(String(yVal), padL - 6 * dp, y);
+        ctx.fillText(yVal + (s === ySteps.length - 1 || ySteps[s + 1] > yMax ? " ms" : ""), padL - 6 * dp, y);
       }
 
       ctx.textAlign = "center";
@@ -1005,9 +1039,6 @@
         ctx.stroke();
         ctx.fillText(fmtTime(sec), x, padT + plotH + 5 * dp);
       }
-
-      ctx.textAlign = "right";
-      ctx.fillText("ms", padL - 6 * dp, padT - 3 * dp);
 
       if (alertThresholdMs > 0 && alertThresholdMs <= yMax) {
         const threshY = padT + plotH - (alertThresholdMs / yMax) * plotH;
@@ -1141,7 +1172,7 @@
 
     (function init() {
       document.documentElement.setAttribute("data-theme", currentTheme);
-      setLanguage(currentLang);
+      setLanguage(currentLang, false);
       discoverServers();
       frame();
     })();

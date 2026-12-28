@@ -98,6 +98,10 @@ function refineWithResourceTiming(req, measuredMs) {
   return result;
 }
 
+function isOk(req) {
+  return req.status >= 200 && req.status < 300;
+}
+
 function fillRandomBuffer(byteLength) {
   const buf = new Uint8Array(byteLength);
   if (typeof crypto !== "undefined" && crypto.getRandomValues) {
@@ -357,6 +361,10 @@ function getIp(done) {
   xhr = [req];
   req.timeout = 5000;
   req.onload = function () {
+    if (!isOk(req)) {
+      req.onerror();
+      return;
+    }
     tlog("IP: " + req.responseText + ", took " + Math.round(nowMs() - startT) + "ms");
     try {
       const data = JSON.parse(req.responseText);
@@ -414,12 +422,17 @@ function dlTest(done) {
           } catch (e) {}
           return;
         }
+        if (!isOk(x)) return; // an error page is not test data
         const loadDiff = event.loaded <= 0 ? 0 : event.loaded - prevLoaded;
         if (isNaN(loadDiff) || !isFinite(loadDiff) || loadDiff < 0) return;
         totLoaded += loadDiff;
         prevLoaded = event.loaded;
       };
       x.onload = function () {
+        if (!isOk(x)) {
+          x.onerror();
+          return;
+        }
         tverb("dl stream finished " + i);
         try {
           x.abort();
@@ -510,6 +523,8 @@ function ulTest(done) {
     let bonusT = 0;
     let graceTimeDone = false;
     let failed = false;
+    let accepted = 0;
+    let rejected = 0;
     const streams = [];
     xhr = streams;
 
@@ -557,6 +572,11 @@ function ulTest(done) {
             if (isNaN(loadDiff) || !isFinite(loadDiff) || loadDiff < 0) return;
             totLoaded += loadDiff;
             prevLoaded = event.loaded;
+          };
+          // The next upload starts before the response arrives, so refusals are counted and judged at the end
+          x.onload = function () {
+            if (isOk(x)) accepted++;
+            else rejected++;
           };
           x.upload.onload = function () {
             if (testState === 3) testStream(i, 0);
@@ -606,7 +626,7 @@ function ulTest(done) {
         const divisor = settings.useMebibits ? 1048576 : 1000000;
         ulStatus = ((speed * 8 * settings.overheadCompensationFactor) / divisor).toFixed(2);
         if ((t + bonusT) / 1000.0 > settings.time_ul_max || failed) {
-          if (failed || totLoaded === 0 || isNaN(Number(ulStatus))) ulStatus = "Fail";
+          if (failed || totLoaded === 0 || (rejected > 0 && accepted === 0) || isNaN(Number(ulStatus))) ulStatus = "Fail";
           clearRequests();
           clearInterval(interval);
           interval = null;
@@ -661,6 +681,10 @@ function pingTest(done) {
     xhr[0] = x;
     x.timeout = 4000;
     x.onload = function () {
+      if (!isOk(x)) {
+        x.onerror();
+        return;
+      }
       consecutiveErrors = 0;
       if (i === 0) {
         prevT = nowMs();

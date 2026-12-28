@@ -198,6 +198,11 @@ function doPing() {
   req.timeout = settings.ping_timeout;
   req.onload = function () {
     if (aborted || testState >= 4) return;
+    if (req.status < 200 || req.status >= 300) {
+      recordLoss();
+      schedulePing(0);
+      return;
+    }
     let instspd = nowMs() - prevT;
     if (settings.ping_allowPerformanceApi) instspd = refineWithResourceTiming(req, instspd);
     recordPing(instspd);

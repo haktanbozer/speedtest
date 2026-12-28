@@ -9,7 +9,9 @@ const ADMIN_USER_LOCK_THRESHOLD = 20;
 const ADMIN_LOCK_WINDOW = 900;
 const ADMIN_KNOWN_IP_TTL = 30 * 86400;
 const ADMIN_SESSION_TTL = 43200;
-const ADMIN_DUMMY_HASH = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+// Hashes of discarded random passwords, checked for unknown usernames so that both cases take equally long
+const ADMIN_DUMMY_HASH_BCRYPT = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+const ADMIN_DUMMY_HASH_ARGON2ID = '$argon2id$v=19$m=65536,t=4,p=1$WUlhWTlTaVFwSzZoS1ZETQ$MpKm7VAqj/OJPqccCXVhJRwwnNGTHBdNdbafplxknDw';
 
 /**
  * Fetches a single row and closes the cursor. On SQLite an open cursor keeps a read snapshot, and a later
@@ -160,14 +162,22 @@ function verifyStoredHash(string $plain, string $stored): bool
     return password_verify($plain, $stored);
 }
 
+/**
+ * Returns the variant of the password that matches (as typed, or without surrounding spaces), or null.
+ */
+function verifyPasswordOrTrimmed(string $plain, string $storedHash): ?string
+{
+    if (verifyStoredHash($plain, $storedHash)) {
+        return $plain;
+    }
+    $trimmed = trim($plain);
+    return $trimmed !== '' && $trimmed !== $plain && verifyStoredHash($trimmed, $storedHash) ? $trimmed : null;
+}
+
 function verifyAndUpgradePassword(PDO $pdo, int $adminId, string $plain, string $storedHash): bool
 {
-    $ok = verifyStoredHash($plain, $storedHash);
-    if (!$ok && trim($plain) !== '' && trim($plain) !== $plain) {
-        $plain = trim($plain);
-        $ok = verifyStoredHash($plain, $storedHash);
-    }
-    if (!$ok) {
+    $plain = verifyPasswordOrTrimmed($plain, $storedHash);
+    if ($plain === null) {
         return false;
     }
     $algo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
@@ -303,7 +313,7 @@ function attemptAdminLogin(PDO $pdo, string $username, string $password, string 
     $admin = fetchOneRow($stmt);
 
     if ($admin === null) {
-        password_verify($password, ADMIN_DUMMY_HASH);
+        verifyPasswordOrTrimmed($password, defined('PASSWORD_ARGON2ID') ? ADMIN_DUMMY_HASH_ARGON2ID : ADMIN_DUMMY_HASH_BCRYPT);
         return ['ok' => false, 'token' => null, 'error' => 'invalid'];
     }
 
@@ -517,6 +527,7 @@ function formatRecordRow(array $row): array
 {
     $id = (int) ($row['id'] ?? 0);
     $row['share_id'] = isObfuscationEnabled() ? obfuscateId($id) : (string) $id;
+    $row['timestamp'] = utcToDisplay((string) ($row['timestamp'] ?? ''));
     $row['isp'] = extractIspName(isset($row['ispinfo']) ? (string) $row['ispinfo'] : null);
     return $row;
 }
@@ -538,13 +549,14 @@ function getDashboardMetrics(PDO $pdo): array
     $ping = [];
     $jit = [];
     $daily = [];
+    $today = new DateTimeImmutable('today', displayTimezone());
     for ($i = 13; $i >= 0; $i--) {
-        $d = date('Y-m-d', $now - $i * 86400);
+        $d = $today->modify("-{$i} days")->format('Y-m-d');
         $daily[$d] = ['date' => $d, 'count' => 0, 'dl_sum' => 0.0, 'dl_n' => 0, 'ul_sum' => 0.0, 'ul_n' => 0];
     }
     $isps = [];
     foreach ($rows as $r) {
-        $ts = strtotime((string) ($r['timestamp'] ?? ''));
+        $ts = strtotime(($r['timestamp'] ?? '') . ' UTC');
         if ($ts !== false) {
             if ($now - $ts <= 86400) {
                 $last24++;
@@ -570,7 +582,7 @@ function getDashboardMetrics(PDO $pdo): array
             $jit[] = $j;
         }
         if ($ts !== false) {
-            $key = date('Y-m-d', $ts);
+            $key = utcToDisplay((string) $r['timestamp'], 'Y-m-d');
             if (isset($daily[$key])) {
                 $daily[$key]['count']++;
                 if ($d !== null && $d > 0) {
@@ -634,7 +646,7 @@ function escapeLike(string $s): string
 
 function isValidDateInput(string $d): bool
 {
-    return preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1 && strtotime($d) !== false;
+    return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
 }
 
 /**
@@ -650,23 +662,26 @@ function buildRecordFilter(string $dbType, string $query, string $dateFrom, stri
         $params[':q1'] = '%' . escapeLike($query) . '%';
         $params[':q2'] = '%' . escapeLike($query) . '%';
         $params[':q3'] = '%' . escapeLike($query) . '%';
+        $id = -1;
         if (ctype_digit($query) && strlen($query) <= 10) {
-            $or[] = 'id = :qid';
-            $params[':qid'] = (int) $query;
+            $id = (int) $query;
         } elseif (isObfuscationEnabled() && preg_match('/^[0-9a-z]{1,10}$/i', $query) === 1) {
+            $id = deobfuscateId($query);
+        }
+        if ($id >= 0 && $id <= DB_MAX_ID) {
             $or[] = 'id = :qid';
-            $params[':qid'] = deobfuscateId($query);
+            $params[':qid'] = $id;
         }
         $where[] = '(' . implode(' OR ', $or) . ')';
     }
     $ts = tsColumn($dbType);
     if ($dateFrom !== '' && isValidDateInput($dateFrom)) {
         $where[] = "$ts >= :df";
-        $params[':df'] = $dateFrom . ' 00:00:00';
+        $params[':df'] = displayToUtc($dateFrom . ' 00:00:00');
     }
     if ($dateTo !== '' && isValidDateInput($dateTo)) {
         $where[] = "$ts <= :dt";
-        $params[':dt'] = $dateTo . ' 23:59:59';
+        $params[':dt'] = displayToUtc($dateTo . ' 23:59:59');
     }
     return [$where === [] ? '' : ' WHERE ' . implode(' AND ', $where), $params];
 }
@@ -704,7 +719,7 @@ function searchSpeedtestRecords(PDO $pdo, string $dbType, string $query, string 
  */
 function deleteSpeedtestRecords(PDO $pdo, array $ids): int
 {
-    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $i): bool => $i > 0)));
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $i): bool => $i > 0 && $i <= DB_MAX_ID)));
     $deleted = 0;
     foreach (array_chunk($ids, 500) as $chunk) {
         $ph = implode(',', array_fill(0, count($chunk), '?'));
@@ -729,7 +744,7 @@ function cleanupSpeedtestRecords(PDO $pdo, string $dbType, string $mode, int $da
     if ($mode === 'older_than') {
         $days = max(1, min(3650, $days));
         $stmt = $pdo->prepare('DELETE FROM speedtest_users WHERE ' . tsColumn($dbType) . ' < :cut');
-        $stmt->execute([':cut' => date('Y-m-d H:i:s', $now - $days * 86400)]);
+        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', $now - $days * 86400)]);
         return $stmt->rowCount();
     }
     if ($mode === 'audit') {
@@ -762,10 +777,11 @@ function streamCsvExport(PDO $pdo, string $dbType, string $query, string $dateFr
     echo "\xEF\xBB\xBF";
     echo "ID;Tarih;IP;ISS;Indirme_Mbps;Yukleme_Mbps;Ping_ms;Jitter_ms;Tarayici;Dil\r\n";
 
-    $lastId = PHP_INT_MAX;
+    $lastId = DB_MAX_ID;
     $exported = 0;
+    $obfuscate = isObfuscationEnabled();
     $sql = 'SELECT id, timestamp, ip, ispinfo, ua, lang, dl, ul, ping, jitter FROM speedtest_users'
-        . ($where === '' ? ' WHERE id < :last' : $where . ' AND id < :last')
+        . ($where === '' ? ' WHERE id <= :last' : $where . ' AND id <= :last')
         . ' ORDER BY id DESC LIMIT 500';
     $stmt = $pdo->prepare($sql);
     while ($exported < 50000) {
@@ -779,10 +795,11 @@ function streamCsvExport(PDO $pdo, string $dbType, string $query, string $dateFr
             break;
         }
         foreach ($rows as $r) {
-            $lastId = (int) $r['id'];
+            $id = (int) $r['id'];
+            $lastId = $id - 1;
             $cells = [
-                isObfuscationEnabled() ? obfuscateId($lastId) : (string) $lastId,
-                $r['timestamp'], $r['ip'], extractIspName((string) ($r['ispinfo'] ?? '')),
+                $obfuscate ? obfuscateId($id) : (string) $id,
+                utcToDisplay((string) $r['timestamp']), $r['ip'], extractIspName((string) ($r['ispinfo'] ?? '')),
                 $r['dl'], $r['ul'], $r['ping'], $r['jitter'], $r['ua'], $r['lang'],
             ];
             echo implode(';', array_map('csvSafeCell', $cells)) . "\r\n";

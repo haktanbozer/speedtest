@@ -43,6 +43,8 @@ if [[ "$TELEMETRY" == "true" && ( "$MODE" == "frontend" || "$MODE" == "standalon
 
   mkdir -p /database/
   export SQLITE_DB_FILE="/database/db.sql"
+  # The web root is recreated on every start; a new salt would break all previously shared result links
+  export ID_OBFUSCATION_SALT_FILE="/database/idObfuscation_salt.php"
   chown -R www-data:www-data /database/
 fi
 

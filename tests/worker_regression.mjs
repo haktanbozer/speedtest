@@ -19,6 +19,11 @@ const server = http.createServer((req, res) => {
   hits[pathname] = (hits[pathname] || 0) + 1;
   if (pathname === "/slows-down") return setTimeout(() => res.end(), hits[pathname] > FAST_PINGS ? 150 : 5);
   if (pathname === "/recovers" && hits[pathname] > 3 && hits[pathname] <= 6) return req.socket.destroy();
+  if (pathname === "/error") {
+    res.statusCode = 500;
+    req.resume();
+    return req.on("end", () => res.end("Internal Server Error"));
+  }
   if (pathname === "/dead-ping") return req.socket.destroy();
   res.end();
 });
@@ -67,14 +72,16 @@ function check(ok, message) {
 
 try {
   const short = { time_dl_max: 2, time_ul_max: 2, time_dlGraceTime: 0.5, time_ulGraceTime: 0.5 };
-  const [slow, dead, recovered] = await Promise.all([
+  const [slow, dead, recovered, errorStability, errorSpeed] = await Promise.all([
     runWorker("stability_worker.js", { url_ping: "/slows-down", duration: 10, ping_interval: 5 }, 15000),
     runWorker(
       "speedtest_worker.js",
       { ...short, test_order: "P_D_U_", url_ping: "/dead-ping", url_dl: unreachable, url_ul: unreachable },
       20000
     ),
-    runWorker("speedtest_worker.js", { test_order: "P", url_ping: "/recovers" }, 15000)
+    runWorker("speedtest_worker.js", { test_order: "P", url_ping: "/recovers" }, 15000),
+    runWorker("stability_worker.js", { url_ping: "/error", duration: 2 }, 6000),
+    runWorker("speedtest_worker.js", { ...short, test_order: "P_D_U", url_ping: "/error", url_dl: "/error", url_ul: "/error" }, 20000)
   ]);
 
   const late = slow.samples.slice(FAST_PINGS + 5).map((s) => s.ping);
@@ -90,6 +97,11 @@ try {
   );
 
   check(recovered.data.testState === 4 && Number(recovered.data.pingStatus) > 0, `ping survives a short outage (${recovered.data.pingStatus} ms)`);
+  check(errorStability.data.packetLoss === 100, `HTTP 500 counts as loss in the stability test (${errorStability.data.packetLoss}%)`);
+  check(
+    [errorSpeed.data.pingStatus, errorSpeed.data.dlStatus, errorSpeed.data.ulStatus].every((v) => v === "Fail"),
+    `HTTP 500 is reported as Fail (${errorSpeed.data.pingStatus}/${errorSpeed.data.dlStatus}/${errorSpeed.data.ulStatus})`
+  );
 } finally {
   await browser.close();
   server.close();

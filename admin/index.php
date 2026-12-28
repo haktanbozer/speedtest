@@ -58,14 +58,14 @@ function fmtNum($v): string
 
 function fmtTime($ts): string
 {
-    return is_numeric($ts) && (int) $ts > 0 ? date('Y-m-d H:i:s', (int) $ts) : '—';
+    return is_numeric($ts) && (int) $ts > 0 ? utcToDisplay(gmdate('Y-m-d H:i:s', (int) $ts)) : '—';
 }
 
 /* -------------------------------------------------------------- translations */
 
 $TX = [
     'tr' => [
-        'title' => 'Yönetim Paneli', 'sub' => 'Hız Testi telemetri ve güvenlik yönetimi', 'site' => 'Siteye Dön',
+        'title' => 'Yönetim Paneli', 'theme' => 'Tema değiştir', 'sub' => 'Hız Testi telemetri ve güvenlik yönetimi', 'site' => 'Siteye Dön',
         'username' => 'Kullanıcı Adı', 'password' => 'Parola', 'sign_in' => 'Giriş Yap', 'sign_out' => 'Çıkış Yap',
         'invalid' => 'Kullanıcı adı veya parola hatalı.', 'locked' => 'Çok fazla hatalı deneme. %d dakika sonra tekrar deneyin.',
         'csrf_fail' => 'Güvenlik anahtarı doğrulanamadı. Sayfayı yenileyip tekrar deneyin.',
@@ -73,7 +73,7 @@ $TX = [
         'db_error' => 'Veritabanına bağlanılamadı. results/telemetry_settings.php ayarlarını ve PDO eklentisini kontrol edin.',
         'tab_overview' => 'Genel Bakış', 'tab_tests' => 'Test Kayıtları', 'tab_security' => 'Güvenlik & Hesap', 'tab_system' => 'Sistem & Bakım',
         'k_total' => 'Toplam Test', 'k_24h' => 'Son 24 Saat', 'k_7d' => 'Son 7 Gün', 'k_dl' => 'Ort. İndirme', 'k_ul' => 'Ort. Yükleme', 'k_ping' => 'Ort. Ping', 'k_jit' => 'Ort. Jitter',
-        'max' => 'En yüksek', 'chart' => 'Son 14 Gün Test Trafiği', 'chart_note' => 'Son 5000 kayıt üzerinden hesaplanır.', 'top_isps' => 'En Çok Test Yapan İSS\'ler', 'latest' => 'Son Testler', 'no_data' => 'Henüz veri yok.',
+        'max' => 'En yüksek', 'chart' => 'Son 14 Gün Test Trafiği', 'chart_note' => 'Son 5000 kayıt üzerinden hesaplanır. Çizgiler sağdaki Mbps ölçeğine göredir.', 'leg_count' => 'Test sayısı', 'tz_note' => 'Saat dilimi: %s', 'top_isps' => 'En Çok Test Yapan İSS\'ler', 'latest' => 'Son Testler', 'no_data' => 'Henüz veri yok.',
         'search_ph' => 'ID, IP, İSS veya tarayıcı ara', 'date_from' => 'Başlangıç', 'date_to' => 'Bitiş', 'per_page' => 'Sayfa başına', 'filter' => 'Filtrele', 'export' => 'CSV İndir',
         'del_selected' => 'Seçilenleri Sil', 'col_id' => 'ID', 'col_date' => 'Tarih', 'col_ip' => 'IP', 'col_isp' => 'İSS', 'col_dl' => 'İndirme', 'col_ul' => 'Yükleme', 'col_ping' => 'Ping', 'col_jit' => 'Jitter', 'col_act' => 'İşlem',
         'card' => 'Kart', 'details' => 'Detay', 'delete' => 'Sil', 'confirm_del' => 'Bu kayıt kalıcı olarak silinsin mi?', 'confirm_bulk' => 'Seçili kayıtlar kalıcı olarak silinsin mi?', 'no_records' => 'Kayıt bulunamadı.',
@@ -90,7 +90,7 @@ $TX = [
         'e_wrong_current' => 'Mevcut parola hatalı.', 'e_bad_username' => 'Kullanıcı adı 3-64 karakter olmalı (harf, rakam, . _ -).', 'e_weak_password' => 'Parola en az 10 karakter olmalı.', 'e_exists' => 'Bu kullanıcı adı zaten kayıtlı.', 'e_self_delete' => 'Kendi hesabınızı silemezsiniz.', 'e_last_admin' => 'Son yönetici hesabı silinemez.',
     ],
     'en' => [
-        'title' => 'Admin Panel', 'sub' => 'Speedtest telemetry and security management', 'site' => 'Back to Site',
+        'title' => 'Admin Panel', 'theme' => 'Toggle theme', 'sub' => 'Speedtest telemetry and security management', 'site' => 'Back to Site',
         'username' => 'Username', 'password' => 'Password', 'sign_in' => 'Sign In', 'sign_out' => 'Sign Out',
         'invalid' => 'Invalid username or password.', 'locked' => 'Too many failed attempts. Try again in %d minutes.',
         'csrf_fail' => 'Security token could not be verified. Reload the page and try again.',
@@ -98,7 +98,7 @@ $TX = [
         'db_error' => 'Could not connect to the database. Check results/telemetry_settings.php and the PDO extension.',
         'tab_overview' => 'Overview', 'tab_tests' => 'Test Records', 'tab_security' => 'Security & Account', 'tab_system' => 'System & Maintenance',
         'k_total' => 'Total Tests', 'k_24h' => 'Last 24 Hours', 'k_7d' => 'Last 7 Days', 'k_dl' => 'Avg. Download', 'k_ul' => 'Avg. Upload', 'k_ping' => 'Avg. Ping', 'k_jit' => 'Avg. Jitter',
-        'max' => 'Peak', 'chart' => 'Test Traffic, Last 14 Days', 'chart_note' => 'Calculated from the latest 5000 records.', 'top_isps' => 'Top ISPs by Tests', 'latest' => 'Latest Tests', 'no_data' => 'No data yet.',
+        'max' => 'Peak', 'chart' => 'Test Traffic, Last 14 Days', 'chart_note' => 'Calculated from the latest 5000 records. Lines use the Mbps scale on the right.', 'leg_count' => 'Number of tests', 'tz_note' => 'Time zone: %s', 'top_isps' => 'Top ISPs by Tests', 'latest' => 'Latest Tests', 'no_data' => 'No data yet.',
         'search_ph' => 'Search ID, IP, ISP or browser', 'date_from' => 'From', 'date_to' => 'To', 'per_page' => 'Per page', 'filter' => 'Filter', 'export' => 'Export CSV',
         'del_selected' => 'Delete Selected', 'col_id' => 'ID', 'col_date' => 'Date', 'col_ip' => 'IP', 'col_isp' => 'ISP', 'col_dl' => 'Download', 'col_ul' => 'Upload', 'col_ping' => 'Ping', 'col_jit' => 'Jitter', 'col_act' => 'Actions',
         'card' => 'Card', 'details' => 'Details', 'delete' => 'Delete', 'confirm_del' => 'Permanently delete this record?', 'confirm_bulk' => 'Permanently delete the selected records?', 'no_records' => 'No records found.',
@@ -358,7 +358,7 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
             echo '<div class="kpi"><div class="kpi-l">' . e($label) . '</div><div class="kpi-v">' . e($val) . '</div><div class="kpi-s">' . e($sub) . '</div></div>';
         }
         echo '</section>';
-        echo '<section class="card"><h2>' . e(t('chart')) . '</h2><canvas id="trafficChart"></canvas><p class="muted small">' . e(t('chart_note')) . '</p></section>';
+        echo '<section class="card"><h2>' . e(t('chart')) . '</h2><div class="legend"><span><i style="background:var(--accent)"></i>' . e(t('leg_count')) . '</span><span><i class="line" style="background:var(--ok)"></i>' . e(t('k_dl')) . '</span><span><i class="line" style="background:var(--warn)"></i>' . e(t('k_ul')) . '</span></div><canvas id="trafficChart" role="img" aria-label="' . e(t('chart')) . '"></canvas><p class="muted small">' . e(t('chart_note')) . '</p></section>';
 
         echo '<section class="grid2"><div class="card"><h2>' . e(t('top_isps')) . '</h2>';
         if ($m['top_isps'] === []) {
@@ -561,7 +561,7 @@ function renderShell(bool $authed, ?array $sess, callable $body): void
 <style>
 :root{--bg:#060a14;--surface:rgba(15,23,42,.82);--elev:rgba(30,41,59,.65);--border:rgba(148,163,184,.18);--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f43f5e;--track:rgba(148,163,184,.15)}
 html[data-theme=light]{--bg:#f1f5f9;--surface:rgba(255,255,255,.92);--elev:rgba(241,245,249,.95);--border:rgba(15,23,42,.12);--text:#0f172a;--muted:#64748b;--accent:#0284c7;--ok:#059669;--warn:#d97706;--bad:#e11d48;--track:rgba(15,23,42,.1)}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+*{box-sizing:border-box}button,input,select{font-family:inherit}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
 .shell{max-width:1180px;margin:0 auto;padding:1.2rem 1.1rem 3rem}
 .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
 .brand{display:flex;align-items:center;gap:.8rem}.brand img{height:17px;background:#0f172a;padding:.5rem .7rem;border-radius:12px;box-sizing:content-box}
@@ -580,6 +580,7 @@ html[data-theme=light] .alert{color:#be123c}.alert.ok{background:rgba(52,211,153
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
 @media(max-width:820px){.grid2{grid-template-columns:1fr}}
 .muted{color:var(--muted)}.small{font-size:.75rem}
+footer{text-align:center;margin-top:1.5rem}.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-bottom:.5rem}.legend span{display:inline-flex;align-items:center;gap:.35rem}.legend i{width:10px;height:10px;border-radius:3px}.legend i.line{width:16px;height:3px}
 #trafficChart{width:100%;height:230px;display:block}
 .bar-row{display:grid;grid-template-columns:1fr auto;gap:.2rem .6rem;margin-bottom:.6rem;font-size:.85rem}.bar{grid-column:1/-1;height:5px;background:var(--track);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.83rem}th,td{padding:.55rem .6rem;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}th{color:var(--muted);font-size:.72rem;text-transform:uppercase}
@@ -603,7 +604,7 @@ dl.d{display:grid;grid-template-columns:130px 1fr;gap:.35rem .8rem;font-size:.83
   <div class="brand"><img src="../images/logo.svg" alt="Logo"><div><h1><?= e(t('title')) ?></h1><p><?= e(t('sub')) ?></p></div></div>
   <div class="tools">
     <a class="btn" href="../index.html"><?= e(t('site')) ?></a>
-    <button type="button" class="btn" id="themeBtn">◐</button>
+    <button type="button" class="btn" id="themeBtn" aria-label="<?= e(t('theme')) ?>" title="<?= e(t('theme')) ?>">🌓</button>
     <a class="btn" href="<?= e(selfUrl($q)) ?>"><?= e(strtoupper($other)) ?></a>
     <?php if ($authed): ?>
     <span class="muted small"><?= e($sess['username'] ?? '') ?></span>
@@ -611,6 +612,7 @@ dl.d{display:grid;grid-template-columns:130px 1fr;gap:.35rem .8rem;font-size:.83
     <?php endif; ?>
   </div>
 </header>
+<main>
 <?php
     if ($authed) {
         $body();
@@ -620,6 +622,8 @@ dl.d{display:grid;grid-template-columns:130px 1fr;gap:.35rem .8rem;font-size:.83
         echo '</div></div>';
     }
     ?>
+</main>
+<?php if ($authed): ?><footer class="muted small"><?= e(t('tz_note', displayTimezone()->getName())) ?></footer><?php endif; ?>
 </div>
 <?php if ($authed): ?>
 <dialog id="cardDlg"><div class="row-between"><strong><?= e(t('card')) ?></strong><button type="button" class="btn sm" onclick="this.closest('dialog').close()"><?= e(t('close')) ?></button></div><img id="cardImg" alt="Result card"></dialog>
@@ -645,12 +649,13 @@ function drawChart(){
   var c=document.getElementById('trafficChart');if(!c)return;var d=window.__ADMIN__.daily||[];if(!d.length)return;
   var dp=window.devicePixelRatio||1,w=c.clientWidth*dp,h=c.clientHeight*dp;c.width=w;c.height=h;var x=c.getContext('2d');
   var cs=getComputedStyle(document.documentElement),acc=cs.getPropertyValue('--accent').trim(),ok=cs.getPropertyValue('--ok').trim(),mut=cs.getPropertyValue('--muted').trim(),grid=cs.getPropertyValue('--border').trim();
-  var pl=36*dp,pb=24*dp,pt=10*dp,pr=10*dp,pw=w-pl-pr,ph=h-pt-pb,max=1;d.forEach(function(r){if(r.count>max)max=r.count;});
+  var pl=36*dp,pb=24*dp,pt=10*dp,pr=44*dp,pw=w-pl-pr,ph=h-pt-pb,max=1;d.forEach(function(r){if(r.count>max)max=r.count;});
   x.font=(10*dp)+'px sans-serif';x.fillStyle=mut;x.strokeStyle=grid;x.textAlign='right';
   for(var i=0;i<=4;i++){var y=pt+ph-(ph*i/4);x.beginPath();x.moveTo(pl,y);x.lineTo(pl+pw,y);x.stroke();x.fillText(Math.round(max*i/4),pl-4*dp,y+3*dp);}
   var bw=pw/d.length;x.textAlign='center';
   d.forEach(function(r,i){var bh=ph*r.count/max,bx=pl+i*bw+bw*.18;x.fillStyle=acc;x.fillRect(bx,pt+ph-bh,bw*.64,bh);if(i%2===0){x.fillStyle=mut;x.fillText(r.date.slice(5),pl+i*bw+bw/2,h-8*dp);}});
   var mx=1;d.forEach(function(r){if(r.avg_dl>mx)mx=r.avg_dl;if(r.avg_ul>mx)mx=r.avg_ul;});
+  x.textAlign='left';x.fillStyle=mut;for(var k=0;k<=4;k++)x.fillText(Math.round(mx*k/4),pl+pw+4*dp,pt+ph-(ph*k/4)+3*dp);
   [['avg_dl',ok],['avg_ul',cs.getPropertyValue('--warn').trim()]].forEach(function(s){x.beginPath();x.strokeStyle=s[1];x.lineWidth=2*dp;d.forEach(function(r,i){var px=pl+i*bw+bw/2,py=pt+ph-ph*r[s[0]]/mx;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);});x.stroke();});
 }
 drawChart();window.addEventListener('resize',drawChart);

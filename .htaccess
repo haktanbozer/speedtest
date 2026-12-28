@@ -26,6 +26,8 @@
 # Legacy password-less / weak diagnostic pages are permanently disabled
 <IfModule mod_alias.c>
     RedirectMatch 404 ^(.*/)?results/(stats|sanitycheck)\.php$
+    # Development files that end up in the web root when the repository is deployed as is
+    RedirectMatch 404 ^(.*/)?(\.git|\.github|\.devcontainer|docker|tests)(/|$)
 </IfModule>
 
 DirectoryIndex index.html index.php

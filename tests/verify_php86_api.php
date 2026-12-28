@@ -292,6 +292,23 @@ assertCond($statuses[0] === 200 && $statuses[20] === 429, 'rotating IPs hits the
 assertCond(loginPost('admin', 'StrongTestSecret123', $preCookie, $preCsrf, '8.8.9.1')['status'] === 429, 'username lock applies to unknown IPs even with the right password');
 assertCond(loginPost('admin', 'StrongTestSecret123', $preCookie, $preCsrf, $knownIp)['status'] === 303, 'known IP can still sign in during a username lock');
 
+// Unknown usernames must take as long as wrong passwords, or response times reveal which accounts exist
+$medianMs = static function (string $user, string $ipPrefix) use ($preCookie, $preCsrf): float {
+    $times = [];
+    for ($i = 1; $i <= 9; $i++) {
+        $start = microtime(true);
+        loginPost($user, 'wrong', $preCookie, $preCsrf, $ipPrefix . $i);
+        $times[] = (microtime(true) - $start) * 1000;
+    }
+    sort($times);
+    return $times[4];
+};
+$pdoTest->prepare('INSERT INTO speedtest_admins (username, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)')
+    ->execute(['timing_tester', password_hash('irrelevant', defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT), time(), time()]);
+$existing = $medianMs('timing_tester', '8.8.12.');
+$unknown = $medianMs('no_such_user', '8.8.13.');
+assertCond(max($existing, $unknown) < 1.8 * min($existing, $unknown), sprintf('login time does not reveal whether a username exists (%.0f / %.0f ms)', $existing, $unknown));
+
 // Parallel logins must neither fail with "database is locked" nor exceed the attempt limit
 function parallelLogins(int $n, string $user, callable $ipFor): array
 {

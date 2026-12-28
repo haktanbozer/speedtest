@@ -41,7 +41,7 @@ function formatSpeedtestDataForImage(array $speedtest): array
     $speedtest['ul'] = formatImgMetric($speedtest['ul'] ?? 0);
     $speedtest['ping'] = formatImgMetric($speedtest['ping'] ?? 0);
     $speedtest['jitter'] = formatImgMetric($speedtest['jitter'] ?? 0);
-    $speedtest['timestamp'] = (string) ($speedtest['timestamp'] ?? '');
+    $speedtest['timestamp'] = utcToDisplay((string) ($speedtest['timestamp'] ?? ''));
 
     $decoded = json_decode((string) ($speedtest['ispinfo'] ?? ''), true);
     $processed = (is_array($decoded) && isset($decoded['processedString']) && is_string($decoded['processedString']))

@@ -1,14 +1,20 @@
 <?php
 declare(strict_types=1);
 
-define('ID_OBFUSCATION_SALT_FILE', __DIR__ . '/idObfuscation_salt.php');
+// Losing this file changes every obfuscated ID, so keep it on persistent storage
+define('ID_OBFUSCATION_SALT_FILE', getenv('ID_OBFUSCATION_SALT_FILE') ?: __DIR__ . '/idObfuscation_salt.php');
 
 function getObfuscationSalt(): int
 {
     if (!file_exists(ID_OBFUSCATION_SALT_FILE)) {
         $bytes = random_bytes(4);
         $saltData = "<?php\n\n\$OBFUSCATION_SALT = 0x" . bin2hex($bytes) . ";\n";
-        @file_put_contents(ID_OBFUSCATION_SALT_FILE, $saltData, LOCK_EX);
+        // 'x' fails if a parallel request created the file first, so an existing salt is never replaced
+        $handle = @fopen(ID_OBFUSCATION_SALT_FILE, 'x');
+        if ($handle !== false) {
+            fwrite($handle, $saltData);
+            fclose($handle);
+        }
     }
 
     $OBFUSCATION_SALT = 0;

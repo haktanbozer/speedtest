@@ -50,5 +50,6 @@ ENV ENABLE_ID_OBFUSCATION=false
 ENV REDACT_IP_ADDRESSES=false
 ENV WEBPORT=80
 
+VOLUME /database
 EXPOSE 80
 CMD ["bash", "/entrypoint.sh"]

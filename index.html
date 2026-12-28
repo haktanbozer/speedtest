@@ -9,24 +9,12 @@
   <meta name="language" content="Turkish" />
   <meta name="revisit-after" content="1 days" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com; worker-src 'self' blob:; connect-src 'self' https: http:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https: http:;" />
   <title>Hız Testi | İnternet Bağlantı Analizi</title>
   <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
   <link rel="alternate icon" href="favicon.ico" />
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    if (location.hostname !== "127.0.0.1" && location.hostname !== "localhost") {
-      var gs = document.createElement("script");
-      gs.async = true;
-      gs.src = "https://www.googletagmanager.com/gtag/js?id=UA-113504045-1";
-      document.head.appendChild(gs);
-      gtag("js", new Date());
-      gtag("config", "UA-113504045-1");
-    }
-  </script>
   <!-- ENV_CONFIG -->
-  <script src="speedtest.js"></script>
+  <script src="speedtest.js?v=2.3"></script>
   <style>
     :root {
       --bg: #060a14;
@@ -62,7 +50,7 @@
       --border-strong: rgba(15, 23, 42, 0.18);
       --text: #0f172a;
       --text-muted: #64748b;
-      --dl: #0284c7;
+      --dl: #0369a1;
       --dl-soft: rgba(2, 132, 199, 0.12);
       --ul: #059669;
       --ul-soft: rgba(5, 150, 105, 0.12);
@@ -75,6 +63,17 @@
     }
 
     * { box-sizing: border-box; }
+
+    button, input, select { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--dl);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
 
     body {
       margin: 0;
@@ -275,6 +274,15 @@
     }
     .phase-pill[data-phase="ping"] .phase-dot {
       background: var(--ping);
+    }
+
+    .phase-pill[data-phase="error"] {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+    .phase-pill[data-phase="error"] .phase-dot {
+      background: var(--danger);
     }
 
     .gauge-wrap {
@@ -813,6 +821,17 @@
       font-family: inherit;
     }
 
+    @media (max-width: 520px) {
+      .topbar { gap: 0.7rem; margin-bottom: 1rem; }
+      .brand-text p, #navStabilityLbl { display: none; }
+      .controls-bar { gap: 0.35rem; }
+      #modeGroup { order: 1; } /* widest group last, so the rest fits on one row */
+      .controls-bar .icon-btn { padding: 0.43rem 0.55rem; }
+      .segmented button { padding: 0.34rem 0.5rem; }
+      .gauge-panel { padding: 1rem; }
+      .gauge-wrap { height: 185px; margin-top: 0; }
+    }
+
     footer a:hover, footer button.link-btn:hover {
       text-decoration: underline;
     }
@@ -834,19 +853,19 @@
       <div class="controls-bar">
         <a href="stability.html" class="icon-btn" id="navStabilityBtn">📈 <span id="navStabilityLbl">Kararlılık Testi</span></a>
 
-        <div class="segmented" role="group" aria-label="Speed Unit">
+        <div class="segmented" role="group" id="unitGroup" aria-label="Hız birimi">
           <button type="button" id="unitMbps" class="active" onclick="setUnit('Mbps')">Mbps</button>
           <button type="button" id="unitMBs" onclick="setUnit('MB/s')">MB/s</button>
         </div>
 
-        <div class="segmented" role="group" aria-label="Stream Mode">
+        <div class="segmented" role="group" id="modeGroup" aria-label="Akış modu">
           <button type="button" id="modeMulti" class="active" onclick="setStreamMode('multi')"></button>
           <button type="button" id="modeSingle" onclick="setStreamMode('single')"></button>
         </div>
 
         <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()"></button>
 
-        <div class="segmented" role="group" aria-label="Language">
+        <div class="segmented" role="group" id="langGroup" aria-label="Dil">
           <button type="button" id="langTr" class="active" onclick="setLanguage('tr')">TR</button>
           <button type="button" id="langEn" onclick="setLanguage('en')">EN</button>
         </div>
@@ -856,7 +875,7 @@
     <main>
       <section class="hero-grid">
         <div class="card gauge-panel">
-          <div class="phase-pill" id="phasePill" data-phase="idle">
+          <div class="phase-pill" id="phasePill" data-phase="idle" role="status" aria-live="polite">
             <span class="phase-dot"></span>
             <span id="phaseText">Hazır</span>
           </div>
@@ -870,7 +889,7 @@
           </div>
 
           <div class="server-select-wrap" id="serverSelectWrap">
-            <select id="serverSelect" class="server-select" aria-label="Test Server" onchange="onManualServerChange(this.value)"></select>
+            <select id="serverSelect" class="server-select" aria-label="Test sunucusu" onchange="onManualServerChange(this.value)"></select>
           </div>
 
           <p class="privacy-consent-note" id="privacyConsentNote">
@@ -882,7 +901,7 @@
             <button type="button" id="startStopBtn" class="primary-btn" onclick="startStop()">
               Testi Başlat
             </button>
-            <button type="button" id="copyBtn" class="icon-btn" onclick="copyResultSummary()" title="Kopyala">
+            <button type="button" id="copyBtn" class="icon-btn" onclick="copyResultSummary()" title="Kopyala" aria-label="Kopyala">
               📋 <span id="copyBtnLabel">Kopyala</span>
             </button>
           </div>
@@ -1014,11 +1033,11 @@
   <dialog id="shareModal" class="modern-modal">
     <div class="modal-head">
       <h3 id="shareModalTitle">Sonuçları Paylaş</h3>
-      <button type="button" class="icon-btn" onclick="I('shareModal').close()" id="shareCloseBtn">✕</button>
+      <button type="button" class="icon-btn" onclick="I('shareModal').close()" id="shareCloseBtn" aria-label="Kapat">✕</button>
     </div>
     <div class="modal-body">
       <img id="resultsImg" class="share-img-preview" src="" alt="Test Result" />
-      <input type="text" id="resultsURL" class="share-url-input" readonly onclick="this.select()" />
+      <input type="text" id="resultsURL" aria-label="Sonuç bağlantısı" class="share-url-input" readonly onclick="this.select()" />
       <button type="button" class="primary-btn" style="width:100%;" onclick="copyTextSafe(I('resultsURL').value)" id="copyShareLinkBtn">
         Bağlantıyı Kopyala
       </button>
@@ -1029,7 +1048,7 @@
   <dialog id="privacyModal" class="modern-modal">
     <div class="modal-head">
       <h3 id="privacyModalTitle">Gizlilik Politikası</h3>
-      <button type="button" class="icon-btn" onclick="I('privacyModal').close()">✕</button>
+      <button type="button" class="icon-btn" onclick="I('privacyModal').close()" id="privacyCloseBtn" aria-label="Kapat">✕</button>
     </div>
     <div class="modal-body" id="privacyModalBodyTr">
       <p>Bu HTML5 hız testi sunucusu, telemetri etkinleştirilmiş olarak yapılandırılmıştır.</p>
@@ -1046,7 +1065,8 @@
         <li>Test sonuçlarının paylaşılmasına olanak tanımak (forumlar vb. için paylaşılabilir görsel).</li>
         <li>Size sunulan hizmeti iyileştirmek (örneğin sunucu tarafındaki sorunları tespit etmek).</li>
       </ul>
-      <p>Hiçbir kişisel bilgi üçüncü şahıslarla paylaşılmaz.</p>
+      <h4>Üçüncü taraf hizmetler</h4>
+      <p>İnternet sağlayıcınızı ve sunucuya yaklaşık uzaklığınızı gösterebilmek için IP adresiniz, test başladığında <a href="https://ipinfo.io/privacy-policy" target="_blank" rel="noopener noreferrer">ipinfo.io</a> hizmetine gönderilir (site yöneticisi bu özelliği kapatmadıysa). Kararlılık Testi'nde hedef olarak Google, Cloudflare veya Apple seçerseniz tarayıcınız o hizmete doğrudan bağlanır ve IP adresinizi görür. Verileriniz bunların dışında üçüncü taraflarla paylaşılmaz.</p>
       <h4>Veri silme</h4>
       <p>Bilgilerinizin silinmesini istiyorsanız test kimliğini (ID) veya IP adresinizi belirterek şu e-posta adresiyle iletişime geçebilirsiniz: <a href="mailto:admin@haktanbozer.com.tr">admin@haktanbozer.com.tr</a></p>
     </div>
@@ -1065,7 +1085,8 @@
         <li>Allow sharing of test results (sharable image for forums, etc.).</li>
         <li>Improve the service offered to you (e.g., detecting server-side issues).</li>
       </ul>
-      <p>No personal information is disclosed to third parties.</p>
+      <h4>Third-party services</h4>
+      <p>To show your internet provider and approximate distance to the server, your IP address is sent to <a href="https://ipinfo.io/privacy-policy" target="_blank" rel="noopener noreferrer">ipinfo.io</a> when a test starts (unless the site operator has turned this off). If you choose Google, Cloudflare or Apple as the target in the Stability Test, your browser connects to that service directly and it sees your IP address. Your data is not shared with third parties beyond this.</p>
       <h4>Data removal</h4>
       <p>To request deletion of your test record, please provide either your Test ID or IP address via email: <a href="mailto:admin@haktanbozer.com.tr">admin@haktanbozer.com.tr</a></p>
     </div>
@@ -1091,6 +1112,15 @@
         phaseUl: "Yükleme Testi...",
         phaseDone: "Test Tamamlandı",
         phaseAborted: "Test Durduruldu",
+        phasePartial: "Test Eksik Tamamlandı",
+        phaseFailed: "Test Başarısız",
+        btnRetryServers: "Tekrar Dene",
+        ariaUnit: "Hız birimi",
+        ariaMode: "Akış modu",
+        ariaLang: "Dil",
+        ariaServer: "Test sunucusu",
+        ariaResultLink: "Sonuç bağlantısı",
+        close: "Kapat",
         btnStart: "Testi Başlat",
         btnStop: "Testi Durdur",
         btnAgain: "Tekrar Test Et",
@@ -1153,6 +1183,15 @@
         phaseUl: "Testing Upload...",
         phaseDone: "Test Completed",
         phaseAborted: "Test Stopped",
+        phasePartial: "Test Partly Completed",
+        phaseFailed: "Test Failed",
+        btnRetryServers: "Try Again",
+        ariaUnit: "Speed unit",
+        ariaMode: "Stream mode",
+        ariaLang: "Language",
+        ariaServer: "Test server",
+        ariaResultLink: "Result link",
+        close: "Close",
         btnStart: "Start Test",
         btnStop: "Stop Test",
         btnAgain: "Test Again",
@@ -1210,8 +1249,15 @@
       maskIp: "st_mask_ip_v2"
     };
 
-    // Turkish ('tr') is always the primary default language
-    let currentLang = localStorage.getItem(STORAGE_KEYS.lang) === "en" ? "en" : "tr";
+    // A saved choice wins; otherwise Turkish, or English when the browser lists no Turkish at all
+    function detectLanguage() {
+      const saved = localStorage.getItem(STORAGE_KEYS.lang);
+      if (saved === "tr" || saved === "en") return saved;
+      const preferred = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "tr"];
+      return preferred.some(function (l) { return /^tr\b/i.test(l); }) ? "tr" : "en";
+    }
+
+    let currentLang = detectLanguage();
     let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) === "light" ? "light" : "dark";
     let currentUnit = localStorage.getItem(STORAGE_KEYS.unit) === "MB/s" ? "MB/s" : "Mbps";
     let streamMode = "multi";
@@ -1229,6 +1275,7 @@
     let lastSamplePush = 0;
     let availableServers = Array.isArray(ENV_CFG.servers) ? ENV_CFG.servers : [];
     let selectedServerObj = null;
+    let serverProbe = "none"; // none, pending or failed
 
     function I(id) {
       return document.getElementById(id);
@@ -1308,16 +1355,16 @@
       if (!availableServers || availableServers.length === 0) return;
       const wrap = I("serverSelectWrap");
       const sel = I("serverSelect");
-      const btn = I("startStopBtn");
-      btn.disabled = true;
-      I("phaseText").textContent = t("selectingServer");
+      serverProbe = "pending";
+      updateButtonAndPhase();
 
       const probe = new Speedtest();
       probe.addTestPoints(availableServers);
       probe.selectServer(function (best) {
         sel.textContent = "";
         if (!best) {
-          I("phaseText").textContent = t("noServers");
+          serverProbe = "failed";
+          updateButtonAndPhase();
           return;
         }
         selectedServerObj = best;
@@ -1330,7 +1377,7 @@
           sel.appendChild(opt);
         });
         wrap.classList.add("visible");
-        btn.disabled = false;
+        serverProbe = "none";
         updateButtonAndPhase();
       });
     }
@@ -1359,12 +1406,18 @@
       I("shareModal").showModal();
     }
 
-    function setLanguage(lang) {
+    // Marks one button of a segmented group as selected, visually and for screen readers
+    function setPressed(id, on) {
+      I(id).classList.toggle("active", on);
+      I(id).setAttribute("aria-pressed", String(on));
+    }
+
+    function setLanguage(lang, remember) {
       currentLang = lang === "en" ? "en" : "tr";
-      localStorage.setItem(STORAGE_KEYS.lang, currentLang);
+      if (remember !== false) localStorage.setItem(STORAGE_KEYS.lang, currentLang);
       document.documentElement.lang = currentLang;
-      I("langTr").classList.toggle("active", currentLang === "tr");
-      I("langEn").classList.toggle("active", currentLang === "en");
+      setPressed("langTr", currentLang === "tr");
+      setPressed("langEn", currentLang === "en");
       applyTranslations();
     }
 
@@ -1379,8 +1432,8 @@
     function setUnit(unit) {
       currentUnit = unit === "MB/s" ? "MB/s" : "Mbps";
       localStorage.setItem(STORAGE_KEYS.unit, currentUnit);
-      I("unitMbps").classList.toggle("active", currentUnit === "Mbps");
-      I("unitMBs").classList.toggle("active", currentUnit === "MB/s");
+      setPressed("unitMbps", currentUnit === "Mbps");
+      setPressed("unitMBs", currentUnit === "MB/s");
       I("gaugeUnit").textContent = currentUnit;
       document.querySelectorAll(".speed-unit-lbl").forEach(function (n) {
         n.textContent = currentUnit;
@@ -1392,8 +1445,8 @@
     function setStreamMode(mode) {
       if (speedtest.getState() === 3) return;
       streamMode = mode === "single" ? "single" : "multi";
-      I("modeMulti").classList.toggle("active", streamMode === "multi");
-      I("modeSingle").classList.toggle("active", streamMode === "single");
+      setPressed("modeMulti", streamMode === "multi");
+      setPressed("modeSingle", streamMode === "single");
     }
 
     function toggleIpMask() {
@@ -1422,6 +1475,16 @@
       I("modeSingle").textContent = t("modeSingle");
       I("themeBtn").textContent = currentTheme === "dark" ? t("themeLight") : t("themeDark");
       I("copyBtnLabel").textContent = t("btnCopy");
+      I("copyBtn").title = t("btnCopy");
+      I("copyBtn").setAttribute("aria-label", t("btnCopy"));
+      I("navStabilityBtn").setAttribute("aria-label", t("navStability"));
+      I("unitGroup").setAttribute("aria-label", t("ariaUnit"));
+      I("modeGroup").setAttribute("aria-label", t("ariaMode"));
+      I("langGroup").setAttribute("aria-label", t("ariaLang"));
+      I("serverSelect").setAttribute("aria-label", t("ariaServer"));
+      I("resultsURL").setAttribute("aria-label", t("ariaResultLink"));
+      I("shareCloseBtn").setAttribute("aria-label", t("close"));
+      I("privacyCloseBtn").setAttribute("aria-label", t("close"));
       I("lblDownload").textContent = t("lblDownload");
       I("lblUpload").textContent = t("lblUpload");
       I("lblPing").textContent = t("lblPing");
@@ -1451,40 +1514,51 @@
       renderHistory();
     }
 
+    // Announced through aria-live, so only touch the text when it really changes
+    function setPhase(phase, text) {
+      I("phasePill").setAttribute("data-phase", phase);
+      if (I("phaseText").textContent !== text) I("phaseText").textContent = text;
+    }
+
+    function countFailedMeasurements(data) {
+      return [data.dlStatus, data.ulStatus, data.pingStatus].filter(function (s) {
+        return s === "Fail";
+      }).length;
+    }
+
     function updateButtonAndPhase() {
       const btn = I("startStopBtn");
-      const pill = I("phasePill");
-      const phaseTxt = I("phaseText");
 
       if (speedtest.getState() === 3) {
         btn.classList.add("running");
         btn.textContent = t("btnStop");
         const st = uiData ? uiData.testState : 0;
         if (st === 1) {
-          pill.setAttribute("data-phase", "dl");
-          phaseTxt.textContent = t("phaseDl");
+          setPhase("dl", t("phaseDl"));
         } else if (st === 2) {
-          pill.setAttribute("data-phase", "ping");
-          phaseTxt.textContent = t("phasePing");
+          setPhase("ping", t("phasePing"));
         } else if (st === 3) {
-          pill.setAttribute("data-phase", "ul");
-          phaseTxt.textContent = t("phaseUl");
+          setPhase("ul", t("phaseUl"));
         } else {
-          pill.setAttribute("data-phase", "idle");
-          phaseTxt.textContent = t("phaseStarting");
+          setPhase("idle", t("phaseStarting"));
         }
+      } else if (serverProbe !== "none") {
+        const searching = serverProbe === "pending";
+        btn.disabled = searching;
+        btn.textContent = searching ? t("btnStart") : t("btnRetryServers");
+        setPhase(searching ? "idle" : "error", t(searching ? "selectingServer" : "noServers"));
       } else {
+        btn.disabled = false;
         btn.classList.remove("running");
         btn.textContent = hasFinishedOnce ? t("btnAgain") : t("btnStart");
         if (uiData && uiData.testState === 4) {
-          pill.setAttribute("data-phase", "ul");
-          phaseTxt.textContent = t("phaseDone");
+          const failed = countFailedMeasurements(uiData);
+          if (failed === 0) setPhase("ul", t("phaseDone"));
+          else setPhase("error", t(failed === 3 ? "phaseFailed" : "phasePartial"));
         } else if (uiData && uiData.testState === 5) {
-          pill.setAttribute("data-phase", "idle");
-          phaseTxt.textContent = t("phaseAborted");
+          setPhase("idle", t("phaseAborted"));
         } else {
-          pill.setAttribute("data-phase", "idle");
-          phaseTxt.textContent = t("phaseIdle");
+          setPhase("idle", t("phaseIdle"));
         }
       }
     }
@@ -1492,6 +1566,10 @@
     function startStop() {
       if (speedtest.getState() === 3) {
         speedtest.abort();
+        return;
+      }
+      if (serverProbe === "failed") {
+        initMultiServersIfNeeded();
         return;
       }
 
@@ -1805,12 +1883,13 @@
         drawMainGauge(dlNum, "dl", st === 4 ? 1 : 0);
       }
 
-      evaluateQuality(dlNum, ulNum, pingNum, jitNum);
+      if (st !== 4 || countFailedMeasurements(uiData) === 0) evaluateQuality(dlNum, ulNum, pingNum, jitNum);
+      else ["qStreamVal", "qCallVal", "qGameVal"].forEach(function (id) { setGradePill(id, null); });
       drawWaveform();
     }
 
     function saveTestToHistory(data) {
-      if (!data || data.dlStatus === "Fail") return;
+      if (!data || countFailedMeasurements(data) > 0) return;
       let list = [];
       try {
         list = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
@@ -1979,7 +2058,8 @@
       I("ipText").classList.toggle("masked", ipMasked);
       I("privacyConsentNote").classList.toggle("visible", telemetryActive);
       setUnit(currentUnit);
-      setLanguage(currentLang);
+      setLanguage(currentLang, false);
+      setStreamMode(streamMode);
       loadSettingsJsonIfPresent();
       initMultiServersIfNeeded();
       animationLoop();
