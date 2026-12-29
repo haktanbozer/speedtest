@@ -22,7 +22,8 @@ $config = [
     'distance' => in_array(getenv('DISTANCE'), ['km', 'mi'], true) ? getenv('DISTANCE') : 'km',
 ];
 
-$html = (string) file_get_contents($htmlPath);
+require_once __DIR__ . '/social_meta.php';
+$html = withSocialMeta((string) file_get_contents($htmlPath));
 $configScript = '<script>window.__SPEEDTEST_ENV__ = '
     . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)
     . ';</script>';

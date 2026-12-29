@@ -6,6 +6,7 @@ rm -rf /var/www/html/*
 
 cp /speedtest/*.js /var/www/html/
 cp /speedtest/index.html /var/www/html/index.html
+cp /speedtest/social_meta.php /var/www/html/social_meta.php
 cp /speedtest/stability.html /var/www/html/stability.html
 cp -r /speedtest/images /var/www/html/images
 cp /speedtest/server-list.json /var/www/html/server-list.json
@@ -25,10 +26,8 @@ fi
 
 if [ "$MODE" == "frontend" ]; then
   cp /speedtest/frontend.php /var/www/html/index.php
-  sed -i 's/DirectoryIndex index.html index.php/DirectoryIndex index.php index.html/g' /var/www/html/.htaccess 2>/dev/null || true
 elif [ "$MODE" == "standalone" ]; then
   cp /speedtest/standalone.php /var/www/html/index.php
-  sed -i 's/DirectoryIndex index.html index.php/DirectoryIndex index.php index.html/g' /var/www/html/.htaccess 2>/dev/null || true
 fi
 
 if [[ "$TELEMETRY" == "true" && ( "$MODE" == "frontend" || "$MODE" == "standalone" ) ]]; then

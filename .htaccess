@@ -30,5 +30,5 @@
     RedirectMatch 404 ^(.*/)?(\.git|\.github|\.devcontainer|docker|tests)(/|$)
 </IfModule>
 
-DirectoryIndex index.html index.php
+DirectoryIndex index.php index.html
 Options -Indexes

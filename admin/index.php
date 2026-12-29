@@ -916,7 +916,7 @@ dl.d{display:grid;grid-template-columns:130px 1fr;gap:.35rem .8rem;font-size:.83
 <header class="top">
   <div class="brand"><img src="<?= e($logo === '' ? '../images/logo.svg' : '../results/logo.php?v=' . $logo) ?>"<?= $logo === '' ? '' : ' class="custom"' ?> alt="Logo"><div><h1><?= e(t('title')) ?></h1><p><?= e(t('sub')) ?></p></div></div>
   <div class="tools">
-    <a class="btn" href="../index.html"><?= e(t('site')) ?></a>
+    <a class="btn" href="../"><?= e(t('site')) ?></a>
     <button type="button" class="btn" id="themeBtn" aria-label="<?= e(t('theme')) ?>" title="<?= e(t('theme')) ?>">🌓</button>
     <a class="btn" href="<?= e(selfUrl($q)) ?>"><?= e(strtoupper($other)) ?></a>
     <?php if ($authed): ?>

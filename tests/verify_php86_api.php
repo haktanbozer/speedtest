@@ -348,6 +348,7 @@ foreach (['docker/standalone.php', 'docker/frontend.php'] as $dockerEntry) {
     $tmpCopy = sys_get_temp_dir() . '/test_' . basename($dockerEntry);
     copy(__DIR__ . '/../' . $dockerEntry, $tmpCopy);
     copy(__DIR__ . '/../index.html', sys_get_temp_dir() . '/index.html');
+    copy(__DIR__ . '/../social_meta.php', sys_get_temp_dir() . '/social_meta.php');
     $cmd = sprintf('TITLE=%s php %s', escapeshellarg('</script><script>alert("xss")</script>'), escapeshellarg($tmpCopy));
     $out = (string) shell_exec($cmd);
     assertCond(!str_contains($out, '<script>alert("xss")</script>') && str_contains($out, '\u003Cscript\u003E'), "{$dockerEntry} neutralizes XSS payloads in environment variables");

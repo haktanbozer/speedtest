@@ -350,7 +350,7 @@ code,pre{background:var(--elev);border-radius:6px;padding:.1rem .35rem;font-size
   <div id="done" hidden>
     <h2 data-t="doneTitle"></h2><div id="manual" hidden><p data-t="manual"></p><p><code>results/telemetry_settings.local.php</code></p><pre id="manualSrc"></pre></div>
     <p id="doneText" data-t="doneText"></p><p id="keyLeft" data-t="keyLeft" hidden></p>
-    <a class="btn primary" href="<?= h($adminDir) ?>/" data-t="openAdmin"></a> <a class="btn" href="index.html" data-t="openSite"></a>
+    <a class="btn primary" href="<?= h($adminDir) ?>/" data-t="openAdmin"></a> <a class="btn" href="./" data-t="openSite"></a>
   </div>
 <?php endif; ?>
 </div>

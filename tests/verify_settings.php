@@ -91,6 +91,10 @@ check(request('/admin/?tab=settings', $valid)[0] === 303, 'valid settings are sa
 $site = site();
 check($site['title'] === 'Ağ <b>Testi</b>' && $site['email'] === 'kvkk@example.com' && $site['lang'] === 'en', 'site.php publishes title, email and language');
 check(preg_match('/^#[0-9a-f]{6}$/', $site['accent']['dark']) === 1 && $site['accent']['dark'] !== '#112233' && $site['accent']['light'] === '#112233', 'a dark accent is lightened on the dark theme only');
+[$status, $page] = request('/');
+check($status === 200 && strpos($page, '<title>Ağ &lt;b&gt;Testi&lt;/b&gt;</title>') !== false && strpos($page, 'og:title" content="Ağ &lt;b&gt;Testi') !== false, 'link preview shows the escaped site title');
+check(strpos($page, 'content="' . $baseUrl . '/images/preview.jpg"') !== false && strpos($page, 'og:locale" content="en_US"') !== false, 'link preview has an absolute image address and the site language');
+check(strncmp(request('/images/preview.jpg')[1], "\xFF\xD8", 2) === 0, 'preview image exists');
 [, $html] = request('/admin/?tab=settings');
 check(strpos($html, '<b>Testi') === false && strpos($html, 'Asia/Tokyo') !== false, 'title is escaped in the panel');
 

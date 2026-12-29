@@ -31,6 +31,7 @@ COPY admin/ /speedtest/admin/
 COPY images/ /speedtest/images/
 COPY *.js /speedtest/
 COPY index.html /speedtest/index.html
+COPY social_meta.php /speedtest/social_meta.php
 COPY stability.html /speedtest/stability.html
 COPY settings.json /speedtest/settings.json
 COPY server-list.json /speedtest/server-list.json

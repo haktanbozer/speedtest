@@ -238,6 +238,8 @@ jobs:
           echo "$HEADERS" | grep -i "X-Content-Type-Options: nosniff"
           echo "$HEADERS" | grep -i "X-Frame-Options: SAMEORIGIN"
           curl -fsS http://127.0.0.1:8088/ | grep "Bulut Hız Testi"
+          curl -fsS http://127.0.0.1:8088/ | grep 'og:image" content="http://127.0.0.1:8088/images/preview.jpg"'
+          curl -fsS -o /dev/null http://127.0.0.1:8088/images/preview.jpg
           curl -fsS http://127.0.0.1:8088/admin/ | grep -i "Yönetim Paneli"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/results/stats.php)" = "404"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/install.php)" = "404"

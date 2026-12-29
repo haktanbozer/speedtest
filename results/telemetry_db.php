@@ -72,20 +72,24 @@ function connectDatabase(array $s): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
 
+    // The start page needs the settings too, so an unreachable database server must not hold it up for long.
+    // On SQLite the same option is the time to wait for a lock, where the default is right.
+    $serverOptions = $options + [PDO::ATTR_TIMEOUT => 5];
+
     switch ($s['db_type'] ?? '') {
         case 'mysql':
             $dsn = 'mysql:host=' . $s['MySql_hostname']
                 . ';port=' . $s['MySql_port']
                 . ';dbname=' . $s['MySql_databasename']
                 . ';charset=utf8mb4';
-            $pdo = new PDO($dsn, $s['MySql_username'], $s['MySql_password'], $options);
+            $pdo = new PDO($dsn, $s['MySql_username'], $s['MySql_password'], $serverOptions);
             $pdo->exec("SET time_zone = '+00:00'");
             return $pdo;
         case 'postgresql':
             $dsn = 'pgsql:host=' . $s['PostgreSql_hostname']
                 . (isset($s['PostgreSql_port']) ? ';port=' . $s['PostgreSql_port'] : '')
                 . ';dbname=' . $s['PostgreSql_databasename'];
-            $pdo = new PDO($dsn, $s['PostgreSql_username'], $s['PostgreSql_password'], $options);
+            $pdo = new PDO($dsn, $s['PostgreSql_username'], $s['PostgreSql_password'], $serverOptions);
             $pdo->exec("SET TIME ZONE 'UTC'");
             return $pdo;
         case 'sqlite':
