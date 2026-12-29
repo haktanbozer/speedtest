@@ -27,6 +27,22 @@ Kendi sunucunuzda veya **GitHub Codespaces** bulut ortamında çalıştırabilec
 * **Parolayı unutursanız:** phpMyAdmin'de `TRUNCATE TABLE speedtest_admins;` çalıştırın ve ilk kurulum ayarını yeniden tanımlayıp paneli yenileyin.
 * Eski `results/stats.php` ve `results/sanitycheck.php` kaldırılmıştır; `.htaccess` bu adreslere `404` döndürür.
 
+### 🧙 Kurulum Sihirbazı (cPanel, Plesk, VPS)
+
+1. Dosyaları web klasörüne yükleyin. MySQL/PostgreSQL kullanacaksanız boş veritabanını ve kullanıcısını hosting panelinizde oluşturun.
+2. Tarayıcıda `https://siteniz/install.php` adresini açın.
+3. Sunucudaki `results/setup_key.php` dosyasını açıp içindeki anahtarı sihirbaza yazın. Bu anahtar, siteyi sizden önce başkasının kurmasını engeller.
+4. Veritabanı, yönetici ve site bilgilerini girin. Tablolar otomatik oluşturulur, ayarlar `results/telemetry_settings.local.php` dosyasına yazılır ve sihirbaz kendini kilitler.
+
+Veritabanı `DB_TYPE` ortam değişkeniyle ya da `telemetry_settings.php` düzenlenerek ayarlandıysa sihirbaz açılmaz. Docker imajında sihirbaz yoktur, kurulum ortam değişkenleriyle yapılır.
+
+### 🎛️ Panel Ayarları
+
+* **Ayarlar sekmesi:** saat dilimi, site başlığı, varsayılan dil, gizlilik e-postası, logo, vurgu rengi, IP gizleme, saatlik kayıt sınırı, eski kayıtları otomatik silme ve test sunucuları.
+* **Otomatik silme** ayrı bir zamanlanmış görev gerektirmez; site kullanıldıkça günde bir kez çalışır. Hiç ziyaret olmazsa silme bir sonraki ziyarete kalır.
+* **Öncelik:** ortam değişkeni → panel → `telemetry_settings.php`. Ortam değişkeniyle belirlenen ayar panelde kilitli görünür.
+* **Yedekleme** (Sistem & Bakım): kayıtları, ayarları, sunucuları ve logoyu tek dosyada indirir, geri yükler. Yönetici hesapları dahil değildir. Yeni bir sunucuya taşınırken eski paylaşım bağlantılarının çalışması için `results/idObfuscation_salt.php` dosyasını da kopyalayın.
+
 ### ☁️ GitHub Codespaces
 
 1. **`Code` → `Codespaces` → `Create codespace`**
@@ -45,6 +61,7 @@ docker run -d -p 8080:80 -v speedtest-data:/database -e TELEMETRY=true -e ADMIN_
 
 ### ⚙️ Diğer Ayarlar (ortam değişkenleri)
 
+* `TITLE`, `EMAIL`, `REDACT_IP_ADDRESSES`: Site başlığı, gizlilik e-postası ve IP gizleme. Boş bırakılırsa panelden ayarlanır.
 * `TIMEZONE` (varsayılan `Europe/Istanbul`): Paneldeki, CSV'deki ve sonuç kartındaki saatler. Veritabanında kayıtlar UTC tutulur.
 * `TELEMETRY_RATE_LIMIT` (varsayılan `60`): Bir IP'nin saatte kaydedebileceği sonuç sayısı; `0` sınırı kaldırır.
 
@@ -53,7 +70,7 @@ docker run -d -p 8080:80 -v speedtest-data:/database -e TELEMETRY=true -e ADMIN_
 `.htaccess` yalnızca Apache'de çalışır. nginx kullanıyorsanız aynı korumayı `server` bloğuna ekleyin:
 
 ```nginx
-location ~ /(\.user\.ini|\.ht.*|[^/]*\.(sql|sqlite)|telemetry_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_db\.php)$ { deny all; }
+location ~ /(\.user\.ini|\.ht.*|[^/]*\.(sql|sqlite|db)(-wal|-shm|-journal)?|telemetry_settings(\.local.*)?\.php|setup_key\.php|app_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_(db|backup)\.php)$ { deny all; }
 location ~ ^/(\.git|\.github|\.devcontainer|docker|tests)(/|$) { deny all; }
 client_max_body_size 128m;
 ```
@@ -78,6 +95,9 @@ A modernized, hardened self-hosted HTML5 speed test on the LibreSpeed engine, co
   * First admin is seeded from secret server config (no public signup): `ADMIN_USER` / `ADMIN_PASSWORD` (or `PASSWORD`) environment variables, or `$admin_initial_username` / `$admin_initial_password_hash` in `results/telemetry_settings.php`.
   * The folder can be renamed (for example `yonetici/`) because all paths are relative.
   * Lost password: run `TRUNCATE TABLE speedtest_admins;` in phpMyAdmin and set the initial credentials again.
+* **Setup wizard:** upload the files, open `/install.php` and enter the key found in `results/setup_key.php` on the server. It creates the tables, the first admin and `results/telemetry_settings.local.php`, then locks itself. It is not part of the Docker image and stays closed when `DB_TYPE` or `telemetry_settings.php` already configures a database.
+* **Panel settings:** time zone, title, language, privacy email, logo, accent color, IP masking, rate limit, automatic deletion of old records and test servers. Environment variables take precedence and lock the matching field.
+* **Backup and restore** of records, settings, servers and logo (no admin accounts). Also copy `results/idObfuscation_salt.php` when you move to another server, or old share links stop working.
 * Settings: `TIMEZONE` (default `Europe/Istanbul`) for displayed times, `TELEMETRY_RATE_LIMIT` (default `60` results per IP per hour, `0` = unlimited).
 * Docker: mount `/database` (`-v speedtest-data:/database`) to keep results, admins and the ID salt.
 * nginx ignores `.htaccess`; add the `location` rules from the nginx section above to your `server` block.

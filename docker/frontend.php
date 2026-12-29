@@ -33,6 +33,7 @@ if (is_string($serversFile) && is_readable($serversFile)) {
 
 $config = [
     'title' => getenv('TITLE') ?: '',
+    'email' => getenv('EMAIL') ?: '',
     'telemetry' => strtolower((string) getenv('TELEMETRY')) === 'true',
     'disableIpInfo' => strtolower((string) getenv('DISABLE_IPINFO')) === 'true',
     'distance' => in_array(getenv('DISTANCE'), ['km', 'mi'], true) ? getenv('DISTANCE') : 'km',

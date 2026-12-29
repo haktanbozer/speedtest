@@ -14,6 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
   <link rel="alternate icon" href="favicon.ico" />
   <!-- ENV_CONFIG -->
+  <script src="site.js?v=1"></script>
   <script src="speedtest.js?v=2.3"></script>
   <style>
     :root {
@@ -124,6 +125,12 @@
       height: 17px;
       width: auto;
       display: block;
+    }
+
+    .brand-logo-wrap img.custom {
+      height: 30px;
+      max-width: 200px;
+      object-fit: contain;
     }
 
     .brand-text h1 {
@@ -383,7 +390,7 @@
       font-size: 0.96rem;
       font-weight: 700;
       cursor: pointer;
-      background: linear-gradient(135deg, var(--dl), #0ea5e9);
+      background: linear-gradient(135deg, var(--dl), var(--dl-end, #0ea5e9));
       color: #060a14;
       box-shadow: 0 10px 26px rgba(56, 189, 248, 0.28);
       transition: transform 0.15s ease, box-shadow 0.2s ease;
@@ -1045,7 +1052,7 @@
     </div>
   </dialog>
 
-  <!-- Bilingual Privacy Policy Modal (admin@haktanbozer.com.tr) -->
+  <!-- Bilingual Privacy Policy Modal (the contact address can be changed in the admin panel) -->
   <dialog id="privacyModal" class="modern-modal">
     <div class="modal-head">
       <h3 id="privacyModalTitle">Gizlilik Politikası</h3>
@@ -1069,7 +1076,8 @@
       <h4>Üçüncü taraf hizmetler</h4>
       <p>İnternet sağlayıcınızı ve sunucuya yaklaşık uzaklığınızı gösterebilmek için IP adresiniz, test başladığında <a href="https://ipinfo.io/privacy-policy" target="_blank" rel="noopener noreferrer">ipinfo.io</a> hizmetine gönderilir (site yöneticisi bu özelliği kapatmadıysa). Kararlılık Testi'nde hedef olarak Google, Cloudflare veya Apple seçerseniz tarayıcınız o hizmete doğrudan bağlanır ve IP adresinizi görür. Verileriniz bunların dışında üçüncü taraflarla paylaşılmaz.</p>
       <h4>Veri silme</h4>
-      <p>Bilgilerinizin silinmesini istiyorsanız test kimliğini (ID) veya IP adresinizi belirterek şu e-posta adresiyle iletişime geçebilirsiniz: <a href="mailto:admin@haktanbozer.com.tr">admin@haktanbozer.com.tr</a></p>
+      <p id="privacyRetentionTr" hidden></p>
+      <p>Bilgilerinizin silinmesini istiyorsanız test kimliğini (ID) veya IP adresinizi belirterek şu e-posta adresiyle iletişime geçebilirsiniz: <a class="privacy-mail" href="mailto:admin@haktanbozer.com.tr">admin@haktanbozer.com.tr</a></p>
     </div>
     <div class="modal-body" id="privacyModalBodyEn" style="display:none;">
       <p>This HTML5 speedtest server is configured with telemetry enabled.</p>
@@ -1089,7 +1097,8 @@
       <h4>Third-party services</h4>
       <p>To show your internet provider and approximate distance to the server, your IP address is sent to <a href="https://ipinfo.io/privacy-policy" target="_blank" rel="noopener noreferrer">ipinfo.io</a> when a test starts (unless the site operator has turned this off). If you choose Google, Cloudflare or Apple as the target in the Stability Test, your browser connects to that service directly and it sees your IP address. Your data is not shared with third parties beyond this.</p>
       <h4>Data removal</h4>
-      <p>To request deletion of your test record, please provide either your Test ID or IP address via email: <a href="mailto:admin@haktanbozer.com.tr">admin@haktanbozer.com.tr</a></p>
+      <p id="privacyRetentionEn" hidden></p>
+      <p>To request deletion of your test record, please provide either your Test ID or IP address via email: <a class="privacy-mail" href="mailto:admin@haktanbozer.com.tr">admin@haktanbozer.com.tr</a></p>
     </div>
   </dialog>
 
@@ -1254,6 +1263,7 @@
     function detectLanguage() {
       const saved = localStorage.getItem(STORAGE_KEYS.lang);
       if (saved === "tr" || saved === "en") return saved;
+      if (SITE.lang()) return SITE.lang();
       const preferred = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "tr"];
       return preferred.some(function (l) { return /^tr\b/i.test(l); }) ? "tr" : "en";
     }
@@ -1383,6 +1393,40 @@
       });
     }
 
+    function applyPrivacyDetails() {
+      const email = ENV_CFG.email || SITE.get("email");
+      if (email) {
+        document.querySelectorAll(".privacy-mail").forEach(function (a) {
+          a.href = "mailto:" + email;
+          a.textContent = email;
+        });
+      }
+      const days = Number(SITE.get("retentionDays")) || 0;
+      const redact = SITE.get("redactIp") === true;
+      I("privacyRetentionTr").textContent =
+        (redact ? "IP adresleri kaydedilmeden önce gizlenir. " : "") + (days ? "Test kayıtları " + days + " gün sonra otomatik silinir." : "");
+      I("privacyRetentionEn").textContent =
+        (redact ? "IP addresses are masked before they are stored. " : "") + (days ? "Test records are deleted automatically after " + days + " days." : "");
+      I("privacyRetentionTr").hidden = I("privacyRetentionEn").hidden = !redact && !days;
+    }
+
+    async function loadSiteSettings() {
+      const probeLater = availableServers.length > 0;
+      if (probeLater) {
+        serverProbe = "pending";
+        updateButtonAndPhase();
+      }
+      await SITE.load();
+      SITE.applyLook();
+      applyPrivacyDetails();
+      setLanguage(detectLanguage(), false);
+      updateVisuals(true);
+      const servers = SITE.get("servers");
+      // A test started in the meantime keeps running against this server
+      if (Array.isArray(servers) && servers.length > 0 && speedtest.getState() < 3) availableServers = servers;
+      if (speedtest.getState() < 3) initMultiServersIfNeeded();
+    }
+
     function onManualServerChange(idxStr) {
       const idx = Number(idxStr);
       if (availableServers[idx]) {
@@ -1458,8 +1502,8 @@
     }
 
     function applyTranslations() {
-      document.title = ENV_CFG.title || t("pageTitle");
-      I("appTitle").textContent = ENV_CFG.title || t("appTitle");
+      document.title = SITE.title() || t("pageTitle");
+      I("appTitle").textContent = SITE.title() || t("appTitle");
       I("appSubtitle").textContent = t("appSubtitle");
       I("navStabilityLbl").textContent = t("navStability");
       I("footerStabilityLink").textContent = t("navStability");
@@ -2059,10 +2103,12 @@
       I("ipText").classList.toggle("masked", ipMasked);
       I("privacyConsentNote").classList.toggle("visible", telemetryActive);
       setUnit(currentUnit);
+      SITE.applyLook();
+      applyPrivacyDetails();
       setLanguage(currentLang, false);
       setStreamMode(streamMode);
       loadSettingsJsonIfPresent();
-      initMultiServersIfNeeded();
+      loadSiteSettings();
       animationLoop();
     })();
   </script>

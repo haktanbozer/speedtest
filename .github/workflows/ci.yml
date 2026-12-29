@@ -73,6 +73,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/worker_regression.mjs
           node tests/ui_regression.mjs
+          node tests/setup_wizard.mjs
           node tests/e2e_browser.mjs
 
       - name: Final check of PHP 8.6 server error log after Browser E2E
@@ -121,6 +122,22 @@ jobs:
             sleep 0.5
           done
           php -d error_reporting=-1 tests/verify_php86_api.php
+
+      - name: Run settings and backup suite on an empty database
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8090
+          SQLITE_DB_FILE: /tmp/test_settings.sqlite
+          PASSWORD: StrongTestSecret123
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          nohup php -d error_reporting=-1 -d log_errors=1 -d display_errors=0 \
+            -d error_log=/tmp/php_settings_errors.log -S 127.0.0.1:8090 -t . >/tmp/php_settings.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8090/backend/empty.php >/dev/null && break
+            sleep 0.5
+          done
+          php -d error_reporting=-1 tests/verify_settings.php
+          ! grep -E "PHP (Warning|Deprecated|Notice|Fatal)" /tmp/php_settings_errors.log
 
   database-backends:
     name: ${{ matrix.db }} Backend
@@ -176,6 +193,22 @@ jobs:
             sleep 0.5
           done
           php tests/verify_db_backends.php || { cat /tmp/php.log; exit 1; }
+          php tests/verify_settings.php || { cat /tmp/php.log; exit 1; }
+
+      - name: Run the setup wizard against an empty database
+        env:
+          PGPASSWORD: rootpw
+          WIZARD_DB: '{"db_type":"${{ matrix.db }}","db_host":"127.0.0.1","db_port":"${{ matrix.port }}","db_name":"wiz","db_user":"${{ matrix.user }}","db_pass":"rootpw"}'
+        run: |
+          if [ "${{ matrix.db }}" = mysql ]; then
+            mysql -h127.0.0.1 -uroot -prootpw -e "CREATE DATABASE wiz"
+          else
+            psql -h127.0.0.1 -Upostgres -c "CREATE DATABASE wiz"
+          fi
+          npm init -y >/dev/null
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/setup_wizard.mjs
 
   docker-php86-smoke:
     name: Docker & Codespaces PHP 8.6 Container Smoke Test
@@ -207,6 +240,8 @@ jobs:
           curl -fsS http://127.0.0.1:8088/ | grep "Bulut Hız Testi"
           curl -fsS http://127.0.0.1:8088/admin/ | grep -i "Yönetim Paneli"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/results/stats.php)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/install.php)" = "404"
+          curl -fsS http://127.0.0.1:8088/results/site.php | grep '"available":true'
           curl -sSI http://127.0.0.1:8088/admin/ | grep -i "X-Robots-Tag: noindex"
           curl -fsS "http://127.0.0.1:8088/backend/getIP.php?lang=tr" | grep "processedString"
           curl -fsS "http://127.0.0.1:8088/backend/garbage.php?ckSize=1" -o /tmp/g.bin

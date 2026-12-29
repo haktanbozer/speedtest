@@ -145,7 +145,8 @@ function drawImage(array $speedtest, string $lang = 'tr'): void
     $JIT_TEXT = $isEn ? 'Jitter' : 'Sapma';
     $DL_TEXT = $isEn ? 'Download' : 'İndirme';
     $UL_TEXT = $isEn ? 'Upload' : 'Yükleme';
-    $WATERMARK_TEXT = $isEn ? 'Speedtest' : 'Hız Testi';
+    $siteTitle = appSetting('site_title');
+    $WATERMARK_TEXT = $siteTitle !== '' ? mb_substr($siteTitle, 0, 40) : ($isEn ? 'Speedtest' : 'Hız Testi');
 
     $mbpsBbox = imageftbbox($FONT_MEASURE_SIZE_BIG, 0, $FONT_MEASURE, $MBPS_TEXT);
     $msBbox = imageftbbox($FONT_MEASURE_SIZE, 0, $FONT_MEASURE, $MS_TEXT);

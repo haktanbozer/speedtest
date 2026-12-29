@@ -42,12 +42,12 @@ COPY docker/entrypoint.sh /entrypoint.sh
 
 RUN chmod +x /entrypoint.sh
 
-ENV TITLE="Hız Testi"
+# TITLE, EMAIL, TIMEZONE, TELEMETRY_RATE_LIMIT and REDACT_IP_ADDRESSES have no default here, because a set variable
+# locks the matching setting in the admin panel
 ENV MODE=standalone
 ENV PASSWORD=PASSWORD
 ENV TELEMETRY=false
 ENV ENABLE_ID_OBFUSCATION=false
-ENV REDACT_IP_ADDRESSES=false
 ENV WEBPORT=80
 
 VOLUME /database

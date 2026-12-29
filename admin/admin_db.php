@@ -38,20 +38,6 @@ function fetchOneValue(PDOStatement $stmt)
     return $value;
 }
 
-/**
- * Loads every variable defined in results/telemetry_settings.php.
- *
- * @return array<string,mixed>
- */
-function loadTelemetrySettings(): array
-{
-    if (!is_readable(TELEMETRY_SETTINGS_FILE)) {
-        return [];
-    }
-    require TELEMETRY_SETTINGS_FILE;
-    return get_defined_vars();
-}
-
 function getTelemetryDbType(): string
 {
     $settings = loadTelemetrySettings();

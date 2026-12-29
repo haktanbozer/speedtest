@@ -1,2 +1,5 @@
 results/idObfuscation_salt.php
 backend/getIP_serverLocation.php
+results/telemetry_settings.local.php*
+results/setup_key.php
+results/*.sqlite*

@@ -15,14 +15,14 @@ If you want to install LibreSpeed on a single server, you need to configure it i
 The test can be accessed on port 80.
 
 Here's a list of additional environment variables available in this mode:
-* __`TITLE`__: Title of your speedtest. Default value: `LibreSpeed`
+* __`TITLE`__: Title of your speedtest. If not set, it can be changed in the admin panel
 * __`TELEMETRY`__: Whether to enable telemetry or not. Default value: `false`
 * __`ENABLE_ID_OBFUSCATION`__: When set to true with telemetry enabled, test IDs are obfuscated, to avoid exposing the database internal sequential IDs. Default value: `false`
-* __`REDACT_IP_ADDRESSES`__: When set to true with telemetry enabled, IP addresses and hostnames are redacted from the collected telemetry, for better privacy. Default value: `false`
+* __`REDACT_IP_ADDRESSES`__: When set to true with telemetry enabled, IP addresses and hostnames are redacted from the collected telemetry, for better privacy. If not set, it can be changed in the admin panel (off by default)
 * __`PASSWORD`__: Initial password of the admin panel (`ADMIN_USER` and `ADMIN_PASSWORD` can be used instead). If not set, no admin account is created.
-* __`TIMEZONE`__: Time zone of the times shown in the admin panel, CSV export and result images. Default value: `Europe/Istanbul`
+* __`TIMEZONE`__: Time zone of the times shown in the admin panel, CSV export and result images. If not set, it can be changed in the admin panel. Default value: `Europe/Istanbul`
 * __`TELEMETRY_RATE_LIMIT`__: Maximum number of results stored per IP and hour, `0` for no limit. Default value: `60`
-* __`EMAIL`__: Email address for GDPR requests. Must be specified when telemetry is enabled.
+* __`EMAIL`__: Email address for GDPR requests. If not set, it can be changed in the admin panel. Set one of them when telemetry is enabled.
 * __`IPINFO_APIKEY`__: API key for ipinfo.io. Optional, but required if you expect to serve a large number of tests
 * __`DISABLE_IPINFO`__: If set to true, ISP info and distance will not be fetched from ipinfo.io. Default: value: `false`
 * __`DISTANCE`__: When `DISABLE_IPINFO` is set to false, this specifies how the distance from the server is measured. Can be either `km` for kilometers, `mi` for miles, or an empty string to disable distance measurement. Default value: `km`
@@ -91,14 +91,14 @@ In frontend mode, LibreSpeed serves clients the Web UI and a list of servers. To
 The test can be accessed on port 80.
 
 Here's a list of additional environment variables available in this mode:
-* __`TITLE`__: Title of your speedtest. Default value: `LibreSpeed`
+* __`TITLE`__: Title of your speedtest. If not set, it can be changed in the admin panel
 * __`TELEMETRY`__: Whether to enable telemetry or not. Default value: `false`
 * __`ENABLE_ID_OBFUSCATION`__: When set to true with telemetry enabled, test IDs are obfuscated, to avoid exposing the database internal sequential IDs. Default value: `false`
-* __`REDACT_IP_ADDRESSES`__: When set to true with telemetry enabled, IP addresses and hostnames are redacted from the collected telemetry, for better privacy. Default value: `false`
+* __`REDACT_IP_ADDRESSES`__: When set to true with telemetry enabled, IP addresses and hostnames are redacted from the collected telemetry, for better privacy. If not set, it can be changed in the admin panel (off by default)
 * __`PASSWORD`__: Initial password of the admin panel (`ADMIN_USER` and `ADMIN_PASSWORD` can be used instead). If not set, no admin account is created.
-* __`TIMEZONE`__: Time zone of the times shown in the admin panel, CSV export and result images. Default value: `Europe/Istanbul`
+* __`TIMEZONE`__: Time zone of the times shown in the admin panel, CSV export and result images. If not set, it can be changed in the admin panel. Default value: `Europe/Istanbul`
 * __`TELEMETRY_RATE_LIMIT`__: Maximum number of results stored per IP and hour, `0` for no limit. Default value: `60`
-* __`EMAIL`__: Email address for GDPR requests. Must be specified when telemetry is enabled.
+* __`EMAIL`__: Email address for GDPR requests. If not set, it can be changed in the admin panel. Set one of them when telemetry is enabled.
 * __`DISABLE_IPINFO`__: If set to true, ISP info and distance will not be fetched from ipinfo.io. Default: value: `false`
 * __`DISTANCE`__: When `DISABLE_IPINFO` is set to false, this specifies how the distance from the server is measured. Can be either `km` for kilometers, `mi` for miles, or an empty string to disable distance measurement. Default value: `km`
 * __`WEBPORT`__: Allows choosing a custom port for the included web server. Default value: `80`

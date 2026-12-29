@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/idObfuscation.php';
+require_once __DIR__ . '/app_settings.php';
 
 define('TELEMETRY_SETTINGS_FILE', __DIR__ . '/telemetry_settings.php');
 
@@ -9,12 +10,12 @@ define('TELEMETRY_SETTINGS_FILE', __DIR__ . '/telemetry_settings.php');
 const DB_MAX_ID = 2147483647;
 
 /**
- * Database timestamps are stored in UTC and shown in this zone (TIMEZONE, default Europe/Istanbul).
+ * Database timestamps are stored in UTC and shown in this zone (TIMEZONE or the panel setting, default Europe/Istanbul).
  */
 function displayTimezone(): DateTimeZone
 {
     try {
-        return new DateTimeZone(getenv('TIMEZONE') ?: 'Europe/Istanbul');
+        return new DateTimeZone(appSetting('timezone'));
     } catch (Throwable $ignored) {
         return new DateTimeZone('UTC');
     }
@@ -45,89 +46,102 @@ function displayToUtc(string $local): string
 }
 
 /**
- * @return PDO|false
+ * Loads every variable defined in results/telemetry_settings.php.
+ *
+ * @return array<string,mixed>
  */
-function getPdo()
+function loadTelemetrySettings(): array
 {
-    if (!file_exists(TELEMETRY_SETTINGS_FILE) || !is_readable(TELEMETRY_SETTINGS_FILE)) {
-        return false;
+    if (!is_readable(TELEMETRY_SETTINGS_FILE)) {
+        return [];
     }
-
     require TELEMETRY_SETTINGS_FILE;
+    return get_defined_vars();
+}
 
-    if (!isset($db_type)) {
-        return false;
-    }
-
-    $pdoOptions = [
+/**
+ * Connects with the variables of telemetry_settings.php and throws when that is not possible.
+ *
+ * @param array<string,mixed> $s
+ */
+function connectDatabase(array $s): PDO
+{
+    $options = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
 
-    try {
-        if ($db_type === 'mysql') {
-            if (!isset($MySql_hostname, $MySql_port, $MySql_databasename, $MySql_username, $MySql_password)) {
-                return false;
-            }
-
-            $dsn = 'mysql:host=' . $MySql_hostname
-                . ';port=' . $MySql_port
-                . ';dbname=' . $MySql_databasename
+    switch ($s['db_type'] ?? '') {
+        case 'mysql':
+            $dsn = 'mysql:host=' . $s['MySql_hostname']
+                . ';port=' . $s['MySql_port']
+                . ';dbname=' . $s['MySql_databasename']
                 . ';charset=utf8mb4';
-
-            $pdo = new PDO($dsn, $MySql_username, $MySql_password, $pdoOptions);
+            $pdo = new PDO($dsn, $s['MySql_username'], $s['MySql_password'], $options);
             $pdo->exec("SET time_zone = '+00:00'");
-
             return $pdo;
-        }
-
-        if ($db_type === 'sqlite') {
-            if (!isset($Sqlite_db_file)) {
-                return false;
-            }
-
-            $pdo = new PDO('sqlite:' . $Sqlite_db_file, null, null, $pdoOptions);
-            $pdo->exec('PRAGMA journal_mode = WAL;');
-            $pdo->exec('
-                CREATE TABLE IF NOT EXISTS `speedtest_users` (
-                    `id` INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-                    `ispinfo` TEXT,
-                    `extra` TEXT,
-                    `timestamp` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    `ip` TEXT NOT NULL,
-                    `ua` TEXT NOT NULL,
-                    `lang` TEXT NOT NULL,
-                    `dl` TEXT,
-                    `ul` TEXT,
-                    `ping` TEXT,
-                    `jitter` TEXT,
-                    `log` TEXT
-                );
-            ');
-            $pdo->exec('CREATE INDEX IF NOT EXISTS idx_speedtest_users_timestamp ON speedtest_users (`timestamp`)');
-
-            return $pdo;
-        }
-
-        if ($db_type === 'postgresql') {
-            if (!isset($PostgreSql_hostname, $PostgreSql_databasename, $PostgreSql_username, $PostgreSql_password)) {
-                return false;
-            }
-
-            $dsn = 'pgsql:host=' . $PostgreSql_hostname . (isset($PostgreSql_port) ? ';port=' . $PostgreSql_port : '')
-                . ';dbname=' . $PostgreSql_databasename;
-
-            $pdo = new PDO($dsn, $PostgreSql_username, $PostgreSql_password, $pdoOptions);
+        case 'postgresql':
+            $dsn = 'pgsql:host=' . $s['PostgreSql_hostname']
+                . (isset($s['PostgreSql_port']) ? ';port=' . $s['PostgreSql_port'] : '')
+                . ';dbname=' . $s['PostgreSql_databasename'];
+            $pdo = new PDO($dsn, $s['PostgreSql_username'], $s['PostgreSql_password'], $options);
             $pdo->exec("SET TIME ZONE 'UTC'");
-
             return $pdo;
-        }
-    } catch (Throwable $ignored) {
-        return false;
+        case 'sqlite':
+            $pdo = new PDO('sqlite:' . $s['Sqlite_db_file'], null, null, $options);
+            $pdo->exec('PRAGMA journal_mode = WAL;');
+            ensureResultsTable($pdo, 'sqlite');
+            return $pdo;
     }
+    throw new RuntimeException('Unknown database type');
+}
 
-    return false;
+/**
+ * Creates the results table when it is missing (same structure as telemetry_mysql.sql and telemetry_postgresql.sql).
+ */
+function ensureResultsTable(PDO $pdo, string $dbType): void
+{
+    $id = [
+        'mysql' => 'INT NOT NULL AUTO_INCREMENT PRIMARY KEY',
+        'postgresql' => 'SERIAL PRIMARY KEY',
+    ][$dbType] ?? 'INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT';
+    $mysql = $dbType === 'mysql';
+    $pdo->exec("CREATE TABLE IF NOT EXISTS speedtest_users (
+        id $id,
+        timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        ip TEXT NOT NULL,
+        ispinfo TEXT,
+        extra TEXT,
+        ua TEXT NOT NULL,
+        lang TEXT NOT NULL,
+        dl TEXT,
+        ul TEXT,
+        ping TEXT,
+        jitter TEXT,
+        log " . ($mysql ? 'LONGTEXT, KEY idx_speedtest_users_timestamp (timestamp)' : 'TEXT') . '
+    )' . ($mysql ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : ''));
+    if (!$mysql) {
+        $pdo->exec('CREATE INDEX IF NOT EXISTS idx_speedtest_users_timestamp ON speedtest_users (timestamp)');
+    }
+}
+
+/**
+ * Connection shared by the whole request.
+ *
+ * @return PDO|false
+ */
+function getPdo()
+{
+    static $pdo = null;
+    if ($pdo === null) {
+        try {
+            $pdo = connectDatabase(loadTelemetrySettings());
+        } catch (Throwable $ignored) {
+            $pdo = false;
+        }
+    }
+    return $pdo;
 }
 
 /**

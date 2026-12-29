@@ -13,6 +13,7 @@
   <title>Kararlılık Testi | Ping & Paket Kaybı Analizi</title>
   <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
   <link rel="alternate icon" href="favicon.ico" />
+  <script src="site.js?v=1"></script>
   <style>
     :root {
       --bg: #060a14;
@@ -122,6 +123,12 @@
       height: 17px;
       width: auto;
       display: block;
+    }
+
+    .brand-logo-wrap img.custom {
+      height: 30px;
+      max-width: 200px;
+      object-fit: contain;
     }
 
     .brand-text h1 {
@@ -243,7 +250,7 @@
       font-size: 0.9rem;
       font-weight: 700;
       cursor: pointer;
-      background: linear-gradient(135deg, var(--dl), #0ea5e9);
+      background: linear-gradient(135deg, var(--dl), var(--dl-end, #0ea5e9));
       color: #060a14;
       box-shadow: 0 8px 22px rgba(56, 189, 248, 0.25);
     }
@@ -601,6 +608,7 @@
     function detectLanguage() {
       const saved = localStorage.getItem(STORAGE_KEYS.lang);
       if (saved === "tr" || saved === "en") return saved;
+      if (SITE.lang()) return SITE.lang();
       const preferred = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "tr"];
       return preferred.some(function (l) { return /^tr\b/i.test(l); }) ? "tr" : "en";
     }
@@ -656,7 +664,7 @@
     }
 
     function applyTranslations() {
-      document.title = t("docTitle");
+      document.title = t("docTitle") + (SITE.title() ? " | " + SITE.title() : "");
       I("pageHeading").textContent = t("pageHeading");
       I("pageSub").textContent = t("pageSub");
       I("navBackSpeed").textContent = t("navBackSpeed");
@@ -701,7 +709,11 @@
     async function discoverServers() {
       serverDiscoveryPending = true;
       updateStartButtonState();
-      try {
+      await SITE.load();
+      SITE.applyLook();
+      setLanguage(detectLanguage(), false);
+      if (Array.isArray(SITE.get("servers"))) serverList = SITE.get("servers");
+      if (serverList.length === 0) try {
         const res = await fetch("server-list.json?r=" + Math.random(), { cache: "no-store" });
         if (res.ok) {
           const parsed = await res.json();
@@ -1172,6 +1184,7 @@
 
     (function init() {
       document.documentElement.setAttribute("data-theme", currentTheme);
+      SITE.applyLook();
       setLanguage(currentLang, false);
       discoverServers();
       frame();

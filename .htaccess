@@ -13,7 +13,7 @@
     php_flag display_errors Off
 </IfModule>
 
-<FilesMatch "^(\.user\.ini|.*\.(sql|sqlite)|telemetry_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_db\.php)$">
+<FilesMatch "^(\.user\.ini|.*\.(sql|sqlite|db)(-wal|-shm|-journal)?|telemetry_settings(\.local.*)?\.php|setup_key\.php|app_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_(db|backup)\.php)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

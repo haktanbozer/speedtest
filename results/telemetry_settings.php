@@ -33,3 +33,8 @@ $PostgreSql_password = getenv('DB_PASSWORD') ?: 'PASSWORD';
 $PostgreSql_hostname = getenv('DB_HOSTNAME') ?: 'DB_HOSTNAME';
 $PostgreSql_databasename = getenv('DB_NAME') ?: 'DB_NAME';
 $PostgreSql_port = getenv('DB_PORT') ?: '5432';
+
+// Written by the setup wizard (install.php); its values replace the ones above unless DB_TYPE is set in the environment
+if (getenv('DB_TYPE') === false && is_readable(__DIR__ . '/telemetry_settings.local.php')) {
+    require __DIR__ . '/telemetry_settings.local.php';
+}

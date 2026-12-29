@@ -4,6 +4,7 @@ declare(strict_types=1);
 @ini_set('display_errors', '0');
 
 require_once __DIR__ . '/admin_db.php';
+require_once __DIR__ . '/admin_backup.php';
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -88,6 +89,63 @@ $TX = [
         'reset_t' => 'Parolayı Unutursanız', 'reset_b' => 'phpMyAdmin\'de speedtest_admins tablosunu boşaltın (TRUNCATE TABLE speedtest_admins;) ve results/telemetry_settings.php içindeki $admin_initial_password_hash değerini ya da ADMIN_PASSWORD ortam değişkenini ayarlayıp paneli yenileyin.',
         'f_deleted' => '%d kayıt silindi.', 'f_cleaned' => '%d kayıt temizlendi.', 'f_saved' => 'Hesap bilgileri güncellendi. Diğer oturumlar kapatıldı.', 'f_admin_added' => 'Yönetici eklendi.', 'f_admin_deleted' => 'Yönetici silindi.', 'f_revoked' => 'Oturum kapatıldı.', 'f_unlocked' => 'IP kilidi kaldırıldı.',
         'e_wrong_current' => 'Mevcut parola hatalı.', 'e_bad_username' => 'Kullanıcı adı 3-64 karakter olmalı (harf, rakam, . _ -).', 'e_weak_password' => 'Parola en az 10 karakter olmalı.', 'e_exists' => 'Bu kullanıcı adı zaten kayıtlı.', 'e_self_delete' => 'Kendi hesabınızı silemezsiniz.', 'e_last_admin' => 'Son yönetici hesabı silinemez.',
+        'tab_settings' => 'Ayarlar',
+        'setup_link' => 'Kurulum sihirbazını aç',
+        's_site' => 'Site',
+        's_title' => 'Site başlığı',
+        's_title_h' => 'Boş bırakılırsa "Hız Testi" gösterilir.',
+        's_email' => 'Gizlilik iletişim e-postası',
+        's_email_h' => 'Gizlilik politikasında veri silme talepleri için gösterilir.',
+        's_lang' => 'Varsayılan dil',
+        's_lang_auto' => 'Ziyaretçinin tarayıcısına göre',
+        's_tz' => 'Saat dilimi',
+        's_tz_h' => 'Panel, CSV ve sonuç kartlarındaki saatler bu dilimde gösterilir. Kayıtlar UTC olarak saklandığı için veriler değişmez.',
+        's_now' => 'Şu an: %s',
+        's_look' => 'Görünüm',
+        's_accent' => 'Vurgu rengi',
+        's_accent_use' => 'Özel renk kullan',
+        's_accent_h' => 'Okunabilirlik için koyu ve açık temada tonu otomatik ayarlanır.',
+        's_logo' => 'Logo',
+        's_logo_h' => 'PNG, JPEG, WebP veya GIF; en fazla 300 KB. Logo koyu bir zemin üzerinde gösterilir.',
+        's_logo_up' => 'Logoyu Yükle',
+        's_logo_rm' => 'Varsayılan Logoya Dön',
+        's_privacy' => 'Gizlilik ve Sınırlar',
+        's_retention' => 'Eski kayıtları otomatik sil (gün)',
+        's_retention_h' => '0 = kapalı. Süresi dolan test kayıtları günde bir kez, site kullanıldıkça kalıcı olarak silinir.',
+        's_retention_c' => 'Bu süreden eski test kayıtları şimdi kalıcı olarak silinecek. Devam edilsin mi?',
+        's_redact' => 'IP adreslerini kaydetmeden önce gizle',
+        's_redact_h' => 'Yalnızca bundan sonraki testleri etkiler.',
+        's_rate' => 'Bir IP\'nin saatte kaydedebileceği sonuç',
+        's_rate_h' => '0 = sınırsız.',
+        's_env' => 'Bu ayar sunucudaki %s ortam değişkeniyle belirlenmiş, buradan değiştirilemez.',
+        'srv' => 'Test Sunucuları',
+        'srv_h' => 'Birden fazla sunucu varsa ziyaretçiye en hızlı yanıt veren seçilir. Liste boşsa bu site kullanılır. Diğer sunucularda backend klasörünün yayında olması gerekir.',
+        'srv_name' => 'Ad',
+        'srv_url' => 'Adres',
+        'srv_url_h' => 'Örnek: https://hiz2.ornek.com/backend/ (bu site için: backend/). Siteniz HTTPS ise bu adres de HTTPS olmalıdır.',
+        'srv_adv' => 'Dosya adları',
+        'srv_add' => 'Sunucu Ekle',
+        'srv_edit' => 'Düzenle',
+        'srv_this' => 'Bu sunucu',
+        'srv_auto' => 'İlk sunucuyu eklediğinizde bu site de listeye eklenir.',
+        'bk' => 'Yedekleme',
+        'bk_dl' => 'Yedek İndir',
+        'bk_dl_d' => 'Test kayıtlarını, ayarları, sunucu listesini ve logoyu tek dosyada indirir. Yönetici hesapları ve veritabanı parolası dahil değildir. Dosya IP adresleri içerir, güvenli bir yerde saklayın.',
+        'bk_up' => 'Yedeği Geri Yükle',
+        'bk_up_d' => 'Yedekteki kayıtları ekler ve ayarları yedektekiyle değiştirir. Kimliği zaten kullanımda olan kayıtlar atlanır.',
+        'bk_up_c' => 'Yedek geri yüklensin mi? Ayarlar yedektekiyle değişecek.',
+        'f_settings' => 'Ayarlar kaydedildi.',
+        'f_logo' => 'Logo güncellendi.',
+        'f_servers' => 'Sunucu listesi güncellendi.',
+        'f_restored' => '%d kayıt geri yüklendi, %d kayıt zaten vardı.',
+        'e_setting' => 'Geçersiz değer: %s. Hiçbir ayar kaydedilmedi.',
+        'e_logo_size' => 'Logo en fazla 300 KB olabilir.',
+        'e_logo_type' => 'Logo PNG, JPEG, WebP veya GIF olmalı.',
+        'e_server' => 'Sunucu adı veya adresi geçersiz.',
+        'e_server_max' => 'En fazla 50 sunucu eklenebilir.',
+        'e_upload' => 'Dosya yüklenemedi. Boyutu sunucunun yükleme sınırını (%s) aşıyor olabilir.',
+        'e_backup_format' => 'Bu dosya bir hız testi yedeği değil.',
+        'e_backup_damaged' => 'Yedek dosyası eksik veya bozuk. Hiçbir şey değiştirilmedi.',
     ],
     'en' => [
         'title' => 'Admin Panel', 'theme' => 'Toggle theme', 'sub' => 'Speedtest telemetry and security management', 'site' => 'Back to Site',
@@ -113,6 +171,63 @@ $TX = [
         'reset_t' => 'If You Forget the Password', 'reset_b' => 'In phpMyAdmin empty the speedtest_admins table (TRUNCATE TABLE speedtest_admins;), set $admin_initial_password_hash in results/telemetry_settings.php or the ADMIN_PASSWORD environment variable, then reload the panel.',
         'f_deleted' => '%d record(s) deleted.', 'f_cleaned' => '%d record(s) cleaned.', 'f_saved' => 'Account updated. Other sessions were revoked.', 'f_admin_added' => 'Admin added.', 'f_admin_deleted' => 'Admin deleted.', 'f_revoked' => 'Session revoked.', 'f_unlocked' => 'IP unlocked.',
         'e_wrong_current' => 'Current password is incorrect.', 'e_bad_username' => 'Username must be 3-64 characters (letters, digits, . _ -).', 'e_weak_password' => 'Password must be at least 10 characters.', 'e_exists' => 'This username is already taken.', 'e_self_delete' => 'You cannot delete your own account.', 'e_last_admin' => 'The last admin account cannot be deleted.',
+        'tab_settings' => 'Settings',
+        'setup_link' => 'Open the setup wizard',
+        's_site' => 'Site',
+        's_title' => 'Site title',
+        's_title_h' => '"Speedtest" is shown when empty.',
+        's_email' => 'Privacy contact email',
+        's_email_h' => 'Shown in the privacy policy for data removal requests.',
+        's_lang' => 'Default language',
+        's_lang_auto' => 'Follow the visitor\'s browser',
+        's_tz' => 'Time zone',
+        's_tz_h' => 'Times in the panel, CSV and result cards use this zone. Records are stored in UTC, so no data changes.',
+        's_now' => 'Now: %s',
+        's_look' => 'Appearance',
+        's_accent' => 'Accent color',
+        's_accent_use' => 'Use a custom color',
+        's_accent_h' => 'The shade is adjusted for the dark and light themes to stay readable.',
+        's_logo' => 'Logo',
+        's_logo_h' => 'PNG, JPEG, WebP or GIF, up to 300 KB. The logo is shown on a dark background.',
+        's_logo_up' => 'Upload Logo',
+        's_logo_rm' => 'Restore Default Logo',
+        's_privacy' => 'Privacy and Limits',
+        's_retention' => 'Delete old records automatically (days)',
+        's_retention_h' => '0 = off. Expired test records are permanently deleted once a day while the site is in use.',
+        's_retention_c' => 'Test records older than this will be permanently deleted now. Continue?',
+        's_redact' => 'Mask IP addresses before storing them',
+        's_redact_h' => 'Only affects tests from now on.',
+        's_rate' => 'Results one IP can store per hour',
+        's_rate_h' => '0 = unlimited.',
+        's_env' => 'This setting is fixed by the %s environment variable on the server and cannot be changed here.',
+        'srv' => 'Test Servers',
+        'srv_h' => 'With several servers, the one that answers the visitor fastest is selected. When the list is empty, this site is used. Other servers must publish the backend folder.',
+        'srv_name' => 'Name',
+        'srv_url' => 'Address',
+        'srv_url_h' => 'Example: https://speed2.example.com/backend/ (for this site: backend/). If your site uses HTTPS, this address must too.',
+        'srv_adv' => 'File names',
+        'srv_add' => 'Add Server',
+        'srv_edit' => 'Edit',
+        'srv_this' => 'This server',
+        'srv_auto' => 'When you add the first server, this site is added to the list as well.',
+        'bk' => 'Backup',
+        'bk_dl' => 'Download Backup',
+        'bk_dl_d' => 'Downloads test records, settings, the server list and the logo in one file. Admin accounts and the database password are not included. The file contains IP addresses, so store it safely.',
+        'bk_up' => 'Restore Backup',
+        'bk_up_d' => 'Adds the records of a backup and replaces the settings with those in it. Records whose ID is already in use are skipped.',
+        'bk_up_c' => 'Restore this backup? Settings will be replaced.',
+        'f_settings' => 'Settings saved.',
+        'f_logo' => 'Logo updated.',
+        'f_servers' => 'Server list updated.',
+        'f_restored' => '%d record(s) restored, %d already existed.',
+        'e_setting' => 'Invalid value: %s. No settings were saved.',
+        'e_logo_size' => 'The logo can be at most 300 KB.',
+        'e_logo_type' => 'The logo must be PNG, JPEG, WebP or GIF.',
+        'e_server' => 'Invalid server name or address.',
+        'e_server_max' => 'At most 50 servers can be added.',
+        'e_upload' => 'The file could not be uploaded. It may exceed the upload limit of the server (%s).',
+        'e_backup_format' => 'This file is not a speed test backup.',
+        'e_backup_damaged' => 'The backup file is incomplete or damaged. Nothing was changed.',
     ],
 ];
 
@@ -131,6 +246,48 @@ function t(string $key, ...$args): string
     return $args === [] ? $s : vsprintf($s, $args);
 }
 
+function setupLink(): string
+{
+    return is_file(__DIR__ . '/../install.php') ? '<a class="btn primary" href="../install.php">' . e(t('setup_link')) . '</a>' : '';
+}
+
+/**
+ * Path of a file uploaded in this request, or null.
+ */
+function uploadedFile(string $field): ?string
+{
+    $file = $_FILES[$field] ?? null;
+    return is_array($file) && ($file['error'] ?? null) === UPLOAD_ERR_OK && is_string($file['tmp_name']) && is_uploaded_file($file['tmp_name'])
+        ? $file['tmp_name']
+        : null;
+}
+
+/**
+ * Form field for a setting; read-only when an environment variable fixes the value. $attrs is trusted HTML.
+ */
+function settingField(string $key, string $label, string $hint, string $type = 'text', string $attrs = ''): string
+{
+    $locked = settingFromEnv($key) !== null;
+    return '<label>' . e($label) . '<input type="' . $type . '" name="' . $key . '" value="' . e(appSetting($key)) . '" ' . $attrs . ($locked ? ' disabled' : '') . '>'
+        . '<span class="hint">' . e($locked ? t('s_env', APP_SETTING_ENV[$key]) : $hint) . '</span></label>';
+}
+
+/**
+ * Inputs shared by the "add" and "edit" forms of a test server.
+ *
+ * @param array<string,string> $server
+ */
+function serverFields(array $server): string
+{
+    $html = '<label>' . e(t('srv_name')) . '<input type="text" name="name" required maxlength="80" value="' . e($server['name'] ?? '') . '"></label>'
+        . '<label>' . e(t('srv_url')) . '<input type="text" name="server" required maxlength="300" placeholder="https://" value="' . e($server['server'] ?? '') . '"><span class="hint">' . e(t('srv_url_h')) . '</span></label>'
+        . '<details><summary>' . e(t('srv_adv')) . '</summary><div class="grid2">';
+    foreach (['dlURL' => 'garbage.php', 'ulURL' => 'empty.php', 'pingURL' => 'empty.php', 'getIpURL' => 'getIP.php'] as $key => $default) {
+        $html .= '<label>' . $key . '<input type="text" name="' . $key . '" maxlength="200" value="' . e($server[$key] ?? $default) . '"></label>';
+    }
+    return $html . '</div></details>';
+}
+
 /* ------------------------------------------------------------------ bootstrap */
 
 $jsData = ['daily' => [], 'rows' => new stdClass(), 'lang' => $lang];
@@ -145,19 +302,20 @@ $pdo = getPdo();
 if (!($pdo instanceof PDO)) {
     http_response_code(503);
     renderShell(false, null, static function (): void {
-        echo '<div class="alert">' . e(t('db_error')) . '</div>';
+        echo '<div class="alert">' . e(t('db_error')) . '</div>' . setupLink();
     });
     exit;
 }
 
 try {
     ensureAdminSchema($pdo, $dbType);
+    ensureSettingsTable($pdo, $dbType);
     $seeded = ensureInitialAdminSeeded($pdo);
     $secret = getInstallSecret($pdo);
 } catch (Throwable $ignored) {
     http_response_code(503);
     renderShell(false, null, static function (): void {
-        echo '<div class="alert">' . e(t('db_error')) . '</div>';
+        echo '<div class="alert">' . e(t('db_error')) . '</div>' . setupLink();
     });
     exit;
 }
@@ -211,7 +369,7 @@ if ($sess === null) {
 
     renderShell(false, null, static function () use ($seeded, $loginError, $preToken): void {
         if (!$seeded) {
-            echo '<div class="alert">' . e(t('not_seeded')) . '</div>';
+            echo '<div class="alert">' . e(t('not_seeded')) . '</div>' . setupLink();
             return;
         }
         if ($loginError !== '') {
@@ -232,7 +390,7 @@ $adminId = (int) $sess['admin_id'];
 $sessionId = (int) $sess['session_id'];
 $csrf = (string) $sess['csrf_token'];
 $tab = (string) ($_GET['tab'] ?? 'overview');
-if (!in_array($tab, ['overview', 'tests', 'security', 'system'], true)) {
+if (!in_array($tab, ['overview', 'tests', 'settings', 'security', 'system'], true)) {
     $tab = 'overview';
 }
 $formError = '';
@@ -245,7 +403,16 @@ if ($method === 'GET' && (string) ($_GET['action'] ?? '') === 'export_csv') {
     streamCsvExport($pdo, $dbType, $qParam, $dfParam, $dtParam);
 }
 
-if ($method === 'POST') {
+if ($method === 'GET' && (string) ($_GET['action'] ?? '') === 'backup') {
+    streamBackup($pdo);
+}
+runRetention($pdo);
+
+if ($method === 'POST' && $_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    // PHP drops the whole form, CSRF token included, when a request exceeds post_max_size
+    http_response_code(413);
+    $formError = t('e_upload', (string) ini_get('post_max_size'));
+} elseif ($method === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
     $postedCsrf = (string) ($_POST['csrf_token'] ?? '');
     if ($postedCsrf === '' || !hash_equals($csrf, $postedCsrf)) {
@@ -253,8 +420,8 @@ if ($method === 'POST') {
         $formError = t('csrf_fail');
     } else {
         $errMap = ['wrong_current', 'bad_username', 'weak_password', 'exists', 'self_delete', 'last_admin'];
-        $redirect = static function (string $tab, string $flash, int $n = 0) {
-            header('Location: ' . selfUrl(['tab' => $tab, 'flash' => $flash, 'n' => $n]), true, 303);
+        $redirect = static function (string $tab, string $flash, int $n = 0, int $m = 0) {
+            header('Location: ' . selfUrl(['tab' => $tab, 'flash' => $flash, 'n' => $n] + ($m > 0 ? ['m' => $m] : [])), true, 303);
             exit;
         };
 
@@ -312,6 +479,72 @@ if ($method === 'POST') {
                     unlockIpAddress($pdo, $target);
                 }
                 $redirect('security', 'unlocked');
+            case 'save_settings':
+                $input = $_POST;
+                $input['redact_ip'] = isset($_POST['redact_ip']) ? 'true' : 'false';
+                $input['accent_color'] = isset($_POST['accent_on']) ? ($_POST['accent_color'] ?? '') : '';
+                $invalid = saveSettings($pdo, $input);
+                if ($invalid === null) {
+                    saveSetting($pdo, 'retention_last_run', null); // apply a new retention period on the next page load
+                    $redirect('settings', 'settings');
+                }
+                $labels = ['site_title' => 's_title', 'privacy_email' => 's_email', 'default_lang' => 's_lang', 'timezone' => 's_tz', 'accent_color' => 's_accent', 'rate_limit' => 's_rate', 'redact_ip' => 's_redact', 'retention_days' => 's_retention'];
+                $formError = t('e_setting', t($labels[$invalid]));
+                $tab = 'settings';
+                break;
+            case 'upload_logo':
+                $file = uploadedFile('logo');
+                $err = $file === null ? 'upload' : saveLogo($pdo, (string) file_get_contents($file));
+                if ($err === null) {
+                    $redirect('settings', 'logo');
+                }
+                $formError = t('e_' . $err, (string) ini_get('upload_max_filesize'));
+                $tab = 'settings';
+                break;
+            case 'remove_logo':
+                removeLogo($pdo);
+                $redirect('settings', 'logo');
+            case 'save_server':
+                $servers = configuredServers();
+                $server = normalizeServer($_POST);
+                $index = (string) ($_POST['index'] ?? '');
+                $tab = 'settings';
+                if ($server === null) {
+                    $formError = t('e_server');
+                    break;
+                }
+                if ($index !== '' && isset($servers[(int) $index])) {
+                    $servers[(int) $index] = $server;
+                } else {
+                    if ($servers === [] && $server['server'] !== 'backend/') {
+                        $servers[] = normalizeServer(['name' => t('srv_this'), 'server' => 'backend/']);
+                    }
+                    $servers[] = $server;
+                }
+                if (count($servers) > APP_MAX_SERVERS) {
+                    $formError = t('e_server_max');
+                    break;
+                }
+                saveServers($pdo, $servers);
+                $redirect('settings', 'servers');
+            case 'delete_server':
+                $servers = configuredServers();
+                $index = (int) ($_POST['index'] ?? -1);
+                // The address guards against deleting another entry after the list changed in a second tab
+                if (isset($servers[$index]) && $servers[$index]['server'] === (string) ($_POST['server'] ?? '')) {
+                    unset($servers[$index]);
+                    saveServers($pdo, $servers);
+                }
+                $redirect('settings', 'servers');
+            case 'restore_backup':
+                $file = uploadedFile('backup');
+                $res = $file === null ? ['error' => 'upload', 'added' => 0, 'skipped' => 0] : restoreBackup($pdo, $dbType, $file);
+                if ($res['error'] === null) {
+                    $redirect('system', 'restored', $res['added'], $res['skipped']);
+                }
+                $formError = t('e_' . $res['error'], (string) ini_get('upload_max_filesize'));
+                $tab = 'system';
+                break;
         }
     }
 }
@@ -320,8 +553,8 @@ if ($method === 'POST') {
 
 $flash = '';
 $flashKey = (string) ($_GET['flash'] ?? '');
-if (in_array($flashKey, ['deleted', 'cleaned', 'saved', 'admin_added', 'admin_deleted', 'revoked', 'unlocked'], true)) {
-    $flash = t('f_' . $flashKey, (int) ($_GET['n'] ?? 0));
+if (in_array($flashKey, ['deleted', 'cleaned', 'saved', 'admin_added', 'admin_deleted', 'revoked', 'unlocked', 'settings', 'logo', 'servers', 'restored'], true)) {
+    $flash = t('f_' . $flashKey, (int) ($_GET['n'] ?? 0), (int) ($_GET['m'] ?? 0));
 }
 
 $jsData = ['daily' => [], 'rows' => new stdClass(), 'lang' => $lang];
@@ -335,7 +568,7 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
     }
     $csrfField = '<input type="hidden" name="csrf_token" value="' . e($csrf) . '">';
 
-    $tabs = ['overview' => 'tab_overview', 'tests' => 'tab_tests', 'security' => 'tab_security', 'system' => 'tab_system'];
+    $tabs = ['overview' => 'tab_overview', 'tests' => 'tab_tests', 'settings' => 'tab_settings', 'security' => 'tab_security', 'system' => 'tab_system'];
     echo '<nav class="tabs">';
     foreach ($tabs as $k => $label) {
         echo '<a class="tab' . ($k === $tab ? ' active' : '') . '" href="' . e(selfUrl(['tab' => $k])) . '">' . e(t($label)) . '</a>';
@@ -447,6 +680,71 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
         echo '</section>';
     }
 
+    if ($tab === 'settings') {
+        $action = e(selfUrl(['tab' => 'settings']));
+        $confirm = static fn (string $key): string => e(json_encode(t($key), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE));
+
+        $tzLocked = settingFromEnv('timezone') !== null;
+        $current = displayTimezone()->getName();
+        $zones = DateTimeZone::listIdentifiers();
+        if (!in_array($current, $zones, true)) {
+            $zones[] = $current;
+        }
+        $tzOptions = '';
+        foreach ($zones as $zone) {
+            $offset = (new DateTimeImmutable('now', new DateTimeZone($zone)))->format('P');
+            $tzOptions .= '<option value="' . e($zone) . '"' . ($zone === $current ? ' selected' : '') . '>' . e(str_replace('_', ' ', $zone) . ' (UTC' . $offset . ')') . '</option>';
+        }
+        $langOptions = '';
+        foreach (['' => t('s_lang_auto'), 'tr' => 'Türkçe', 'en' => 'English'] as $value => $label) {
+            $langOptions .= '<option value="' . $value . '"' . (appSetting('default_lang') === $value ? ' selected' : '') . '>' . e($label) . '</option>';
+        }
+        $accent = appSetting('accent_color');
+        $redactLocked = settingFromEnv('redact_ip') !== null;
+        $retention = (int) appSetting('retention_days');
+
+        echo '<form method="post" action="' . $action . '" onsubmit="var d=Number(this.retention_days.value);return !(d>0&&(' . $retention . '===0||d<' . $retention . '))||confirm(' . $confirm('s_retention_c') . ')">'
+            . $csrfField . '<input type="hidden" name="action" value="save_settings">'
+            . '<section class="grid2"><div class="card"><h2>' . e(t('s_site')) . '</h2><div class="stack">'
+            . settingField('site_title', t('s_title'), t('s_title_h'), 'text', 'maxlength="80"')
+            . settingField('privacy_email', t('s_email'), t('s_email_h'), 'email', 'maxlength="200"')
+            . '<label>' . e(t('s_lang')) . '<select name="default_lang">' . $langOptions . '</select></label>'
+            . '<label>' . e(t('s_tz')) . '<select name="timezone"' . ($tzLocked ? ' disabled' : '') . '>' . $tzOptions . '</select>'
+            . '<span class="hint">' . e(t('s_now', fmtTime(time()))) . '</span><span class="hint">' . e($tzLocked ? t('s_env', 'TIMEZONE') : t('s_tz_h')) . '</span></label>'
+            . '</div></div><div class="card"><h2>' . e(t('s_privacy')) . '</h2><div class="stack">'
+            . settingField('retention_days', t('s_retention'), t('s_retention_h'), 'number', 'min="0" max="3650" required')
+            . settingField('rate_limit', t('s_rate'), t('s_rate_h'), 'number', 'min="0" max="999999" required')
+            . '<label class="check"><input type="checkbox" name="redact_ip" value="1"' . (appSetting('redact_ip') === 'true' ? ' checked' : '') . ($redactLocked ? ' disabled' : '') . '> <span>' . e(t('s_redact'))
+            . '<span class="hint">' . e($redactLocked ? t('s_env', 'REDACT_IP_ADDRESSES') : t('s_redact_h')) . '</span></span></label>'
+            . '<h2 class="sub">' . e(t('s_look')) . '</h2>'
+            . '<label class="check"><input type="checkbox" name="accent_on" value="1"' . ($accent !== '' ? ' checked' : '') . '> <span>' . e(t('s_accent_use')) . '</span></label>'
+            . '<label>' . e(t('s_accent')) . '<input type="color" name="accent_color" value="' . e($accent === '' ? '#38bdf8' : $accent) . '" oninput="this.form.accent_on.checked=true"><span class="hint">' . e(t('s_accent_h')) . '</span></label>'
+            . '</div></div></section><p><button class="btn primary" type="submit">' . e(t('save')) . '</button></p></form>';
+
+        $logo = logoVersion();
+        echo '<section class="card"><h2>' . e(t('s_logo')) . '</h2><div class="logo-row"><span class="logo-box"><img alt="Logo" src="' . e($logo === '' ? '../images/logo.svg' : '../results/logo.php?v=' . $logo) . '"></span>'
+            . '<form method="post" enctype="multipart/form-data" action="' . $action . '" class="tools">' . $csrfField . '<input type="hidden" name="action" value="upload_logo">'
+            . '<input type="file" name="logo" required accept="image/png,image/jpeg,image/webp,image/gif" aria-label="' . e(t('s_logo')) . '"><button class="btn" type="submit">' . e(t('s_logo_up')) . '</button></form>';
+        if ($logo !== '') {
+            echo '<form method="post" action="' . $action . '">' . $csrfField . '<input type="hidden" name="action" value="remove_logo"><button class="btn" type="submit">' . e(t('s_logo_rm')) . '</button></form>';
+        }
+        echo '</div><p class="hint">' . e(t('s_logo_h')) . '</p></section>';
+
+        $servers = configuredServers();
+        echo '<section class="card"><h2>' . e(t('srv')) . '</h2><p class="hint">' . e(t('srv_h')) . '</p>';
+        foreach ($servers as $i => $server) {
+            echo '<div class="srv"><div class="row-between"><span><strong>' . e($server['name']) . '</strong> <span class="muted">' . e($server['server']) . '</span></span>'
+                . '<form method="post" action="' . $action . '" onsubmit="return confirm(' . e(json_encode($server['name'] . ' – ' . t('delete') . '?', JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)) . ')">' . $csrfField
+                . '<input type="hidden" name="action" value="delete_server"><input type="hidden" name="index" value="' . $i . '"><input type="hidden" name="server" value="' . e($server['server']) . '"><button class="btn sm danger" type="submit">' . e(t('delete')) . '</button></form></div>'
+                . '<details><summary>' . e(t('srv_edit')) . '</summary><form method="post" action="' . $action . '" class="stack">' . $csrfField
+                . '<input type="hidden" name="action" value="save_server"><input type="hidden" name="index" value="' . $i . '">' . serverFields($server)
+                . '<div><button class="btn primary" type="submit">' . e(t('save')) . '</button></div></form></details></div>';
+        }
+        echo '<h3>' . e(t('srv_add')) . '</h3>' . ($servers === [] ? '<p class="hint">' . e(t('srv_auto')) . '</p>' : '')
+            . '<form method="post" action="' . $action . '" class="stack">' . $csrfField . '<input type="hidden" name="action" value="save_server">' . serverFields([])
+            . '<div><button class="btn primary" type="submit">' . e(t('srv_add')) . '</button></div></form></section>';
+    }
+
     if ($tab === 'security') {
         $me = (string) ($sess['username'] ?? '');
         echo '<section class="grid2"><div class="card"><h2>' . e(t('acc_title')) . '</h2><form method="post" action="' . e(selfUrl(['tab' => 'security'])) . '" class="stack">'
@@ -533,6 +831,11 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
             echo '<button class="btn danger" type="submit">' . e(t('run')) . '</button></form>';
         }
         echo '</div></section>';
+        echo '<section class="card"><h2>' . e(t('bk')) . '</h2><div class="grid3">'
+            . '<div class="maint"><h3>' . e(t('bk_dl')) . '</h3><p class="muted">' . e(t('bk_dl_d')) . '</p><a class="btn" href="' . e(selfUrl(['action' => 'backup'])) . '">' . e(t('bk_dl')) . '</a></div>'
+            . '<form method="post" enctype="multipart/form-data" class="maint" action="' . e(selfUrl(['tab' => 'system'])) . '" onsubmit="return confirm(' . e(json_encode(t('bk_up_c'), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)) . ')">'
+            . $csrfField . '<input type="hidden" name="action" value="restore_backup"><h3>' . e(t('bk_up')) . '</h3><p class="muted">' . e(t('bk_up_d')) . '</p>'
+            . '<input type="file" name="backup" required accept=".gz,.ndjson" aria-label="' . e(t('bk_up')) . '"><button class="btn" type="submit">' . e(t('bk_up')) . '</button></form></div></section>';
         echo '<section class="card"><h2>' . e(t('reset_t')) . '</h2><p class="muted">' . e(t('reset_b')) . '</p></section>';
     }
 
@@ -548,6 +851,8 @@ function renderShell(bool $authed, ?array $sess, callable $body): void
     $q = $_GET;
     unset($q['lang'], $q['flash'], $q['n'], $q['op']);
     $q['lang'] = $other;
+    $logo = logoVersion();
+    $accent = accentColors();
     ?>
 <!DOCTYPE html>
 <html lang="<?= e($lang) ?>" data-theme="dark">
@@ -555,7 +860,7 @@ function renderShell(bool $authed, ?array $sess, callable $body): void
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title><?= e(t('title')) ?> | Speedtest</title>
+<title><?= e(t('title') . ' | ' . (appSetting('site_title') ?: 'Speedtest')) ?></title>
 <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('st_theme_v2')==='light'?'light':'dark');}catch(e){}</script>
 <style>
@@ -585,9 +890,13 @@ footer{text-align:center;margin-top:1.5rem}.legend{display:flex;gap:1rem;flex-wr
 .bar-row{display:grid;grid-template-columns:1fr auto;gap:.2rem .6rem;margin-bottom:.6rem;font-size:.85rem}.bar{grid-column:1/-1;height:5px;background:var(--track);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.83rem}th,td{padding:.55rem .6rem;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}th{color:var(--muted);font-size:.72rem;text-transform:uppercase}
 td.actions{display:flex;gap:.3rem}
-input[type=text],input[type=password],input[type=date],input[type=number],select{background:var(--elev);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.5rem .7rem;font-size:.85rem}
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],select{background:var(--elev);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.5rem .7rem;font-size:.85rem}
 .filters{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}.filters label,.stack label{display:flex;flex-direction:column;gap:.25rem;font-size:.75rem;color:var(--muted);font-weight:600}.filters input[type=text]{min-width:220px}
 .stack{display:flex;flex-direction:column;gap:.7rem}.row-between{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem;flex-wrap:wrap}
+.hint{display:block;font-size:.72rem;color:var(--muted);font-weight:400;margin:0}.stack .check{flex-direction:row;align-items:flex-start;gap:.5rem;color:var(--text);font-size:.83rem}.card h2.sub{margin:.6rem 0 0}
+input:disabled,select:disabled{opacity:.6}input[type=color]{width:64px;height:36px;padding:2px;background:var(--elev);border:1px solid var(--border);border-radius:10px}input[type=file]{max-width:100%;font-size:.78rem}select{max-width:100%}
+.logo-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem}.logo-box{background:#0f172a;border-radius:12px;padding:.5rem .8rem;display:inline-flex}.logo-box img{height:30px;max-width:200px;object-fit:contain}
+.srv{border:1px solid var(--border);border-radius:12px;padding:.7rem .9rem;margin:.6rem 0;background:var(--elev)}.srv .row-between{margin:0}summary{cursor:pointer;font-size:.78rem;color:var(--muted);margin:.3rem 0}.srv span{word-break:break-word}
 .pager{display:flex;gap:.8rem;align-items:center;justify-content:center;margin-top:1rem}
 .badge{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--track)}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;margin-bottom:.8rem}.kv div{background:var(--elev);border:1px solid var(--border);border-radius:12px;padding:.7rem}.kv span{display:block;font-size:.72rem}
@@ -596,12 +905,16 @@ input[type=text],input[type=password],input[type=date],input[type=number],select
 dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;max-width:640px;width:calc(100% - 2rem);padding:1.2rem}dialog::backdrop{background:rgba(2,6,23,.7)}
 dialog pre{white-space:pre-wrap;word-break:break-word;font-size:.75rem;background:var(--elev);padding:.7rem;border-radius:10px;max-height:260px;overflow:auto}dialog img{width:100%;border-radius:12px;border:1px solid var(--border)}
 dl.d{display:grid;grid-template-columns:130px 1fr;gap:.35rem .8rem;font-size:.83rem}dl.d dt{color:var(--muted)}dl.d dd{margin:0;word-break:break-word}
+<?php if ($accent !== null): ?>
+:root{--accent:<?= $accent['dark'] ?>}html[data-theme=light]{--accent:<?= $accent['light'] ?>}html[data-theme=light] :is(.btn.primary,.tab.active){color:#fff}
+<?php endif; ?>
+.brand img.custom{height:30px;max-width:180px;object-fit:contain}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
-  <div class="brand"><img src="../images/logo.svg" alt="Logo"><div><h1><?= e(t('title')) ?></h1><p><?= e(t('sub')) ?></p></div></div>
+  <div class="brand"><img src="<?= e($logo === '' ? '../images/logo.svg' : '../results/logo.php?v=' . $logo) ?>"<?= $logo === '' ? '' : ' class="custom"' ?> alt="Logo"><div><h1><?= e(t('title')) ?></h1><p><?= e(t('sub')) ?></p></div></div>
   <div class="tools">
     <a class="btn" href="../index.html"><?= e(t('site')) ?></a>
     <button type="button" class="btn" id="themeBtn" aria-label="<?= e(t('theme')) ?>" title="<?= e(t('theme')) ?>">🌓</button>
