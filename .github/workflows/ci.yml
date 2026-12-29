@@ -2,7 +2,7 @@ name: PHP 8.6 & E2E Cloud Verification
 
 on:
   push:
-    branches: [master, main, modern-tr-en]
+    branches: [master, main, modern-tr-en, 'claude/**']
   pull_request:
     branches: [master, main]
   workflow_dispatch:

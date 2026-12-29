@@ -343,6 +343,13 @@ $codes = parallelLogins(24, 'burst', static fn (int $i): string => '8.8.11.1');
 $tried = (int) $pdoTest->query("SELECT COUNT(*) FROM speedtest_login_attempts WHERE ip_address = '8.8.11.1'")->fetchColumn();
 assertCond($tried === 5 && !isset($codes[500]), "a parallel burst from one IP gets only 5 password checks: {$tried} " . json_encode($codes));
 
+// Login attempts contain IP addresses and are removed after 30 days without anyone pressing a button
+$pdoTest->exec("INSERT INTO speedtest_login_attempts (ip_address, username, success, attempted_at) VALUES ('192.0.2.77', 'old', 0, " . (time() - 31 * 86400) . ')');
+$pdoTest->exec("DELETE FROM speedtest_settings WHERE setting_key = 'retention_last_run'");
+httpRequest('POST', '/results/telemetry.php', ['Content-Type: application/x-www-form-urlencoded', 'X-Forwarded-For: 8.8.20.1'], $postFields);
+assertCond((int) $pdoTest->query("SELECT COUNT(*) FROM speedtest_login_attempts WHERE ip_address = '192.0.2.77'")->fetchColumn() === 0, 'login attempts older than 30 days are deleted automatically');
+assertCond((int) $pdoTest->query('SELECT COUNT(*) FROM speedtest_login_attempts')->fetchColumn() > 0, 'recent login attempts are kept');
+
 // 6. Verify XSS escaping in docker/standalone.php and docker/frontend.php
 foreach (['docker/standalone.php', 'docker/frontend.php'] as $dockerEntry) {
     $tmpCopy = sys_get_temp_dir() . '/test_' . basename($dockerEntry);

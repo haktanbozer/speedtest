@@ -338,20 +338,24 @@ function accentColors(): ?array
 /* ------------------------------------------------------------------- retention */
 
 /**
- * Deletes results older than the configured number of days, at most once a day unless forced.
+ * Daily clean-up: admin login attempts (they contain IP addresses) after 30 days, expired admin sessions, and results
+ * older than the configured number of days.
  */
-function runRetention(PDO $pdo, bool $force = false): int
+function runRetention(PDO $pdo): void
 {
-    $days = (int) appSetting('retention_days');
-    if ($days < 1 || (!$force && time() - (int) (storedSettings()['retention_last_run'] ?? 0) < 86400)) {
-        return 0;
+    $now = time();
+    if ($now - (int) (storedSettings()['retention_last_run'] ?? 0) < 86400) {
+        return;
     }
     try {
-        saveSetting($pdo, 'retention_last_run', (string) time());
-        $stmt = $pdo->prepare('DELETE FROM speedtest_users WHERE timestamp < :cut');
-        $stmt->execute([':cut' => gmdate('Y-m-d H:i:s', time() - $days * 86400)]);
-        return $stmt->rowCount();
+        saveSetting($pdo, 'retention_last_run', (string) $now);
+        $pdo->prepare('DELETE FROM speedtest_login_attempts WHERE attempted_at < ?')->execute([$now - 30 * 86400]);
+        $pdo->prepare('DELETE FROM speedtest_admin_sessions WHERE expires_at < ?')->execute([$now]);
+        $days = (int) appSetting('retention_days');
+        if ($days > 0) {
+            $pdo->prepare('DELETE FROM speedtest_users WHERE timestamp < ?')->execute([gmdate('Y-m-d H:i:s', $now - $days * 86400)]);
+        }
     } catch (Throwable $ignored) {
-        return 0;
+        // The tables are created on the first visit to the admin panel; the next run tries again
     }
 }

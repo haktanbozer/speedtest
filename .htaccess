@@ -27,7 +27,7 @@
 <IfModule mod_alias.c>
     RedirectMatch 404 ^(.*/)?results/(stats|sanitycheck)\.php$
     # Development files that end up in the web root when the repository is deployed as is
-    RedirectMatch 404 ^(.*/)?(\.git|\.github|\.devcontainer|docker|tests)(/|$)
+    RedirectMatch 404 ^(.*/)?(\.git|\.github|\.devcontainer|docker|docs|tests)(/|$)
 </IfModule>
 
 DirectoryIndex index.php index.html
