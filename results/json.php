@@ -1,59 +1,65 @@
 <?php
+declare(strict_types=1);
 
-require_once 'telemetry_db.php';
+require_once __DIR__ . '/telemetry_db.php';
 
-/**
- * @param int|float $d
- *
- * @return string
- */
-function format($d)
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+
+function formatMetricValue($d): string
 {
-    if ($d < 10) {
-        return number_format($d, 2, '.', '');
+    $num = (float) $d;
+    if ($num < 10) {
+        return number_format($num, 2, '.', '');
     }
-    if ($d < 100) {
-        return number_format($d, 1, '.', '');
+    if ($num < 100) {
+        return number_format($num, 1, '.', '');
     }
 
-    return number_format($d, 0, '.', '');
+    return number_format($num, 0, '.', '');
 }
 
-/**
- * @param array $speedtest
- *
- * @return array
- */
-function formatSpeedtestData($speedtest)
+function extractIspDisplay(string $rawIspJson): string
 {
-    // format values for the image
-    $speedtest['dl'] = format($speedtest['dl']);
-    $speedtest['ul'] = format($speedtest['ul']);
-    $speedtest['ping'] = format($speedtest['ping']);
-    $speedtest['jitter'] = format($speedtest['jitter']);
-    $speedtest['timestamp'] = $speedtest['timestamp'];
-
-    $ispinfo = json_decode($speedtest['ispinfo'], true)['processedString'];
-    $dash = strpos($ispinfo, '-');
-    if ($dash !== false) {
-        $ispinfo = substr($ispinfo, $dash + 2);
-        $par = strrpos($ispinfo, '(');
-        if ($par !== false) {
-            $ispinfo = substr($ispinfo, 0, $par);
-        }
-    } else {
-        $ispinfo = '';
+    $decoded = json_decode($rawIspJson, true);
+    if (!is_array($decoded) || !isset($decoded['processedString']) || !is_string($decoded['processedString'])) {
+        return '';
     }
 
-    $speedtest['ispinfo'] = $ispinfo;
+    $ispinfo = $decoded['processedString'];
+    $dash = strpos($ispinfo, ' - ');
+    if ($dash === false) {
+        return '';
+    }
 
-    return $speedtest;
+    $ispinfo = substr($ispinfo, $dash + 3);
+    // Strip only trailing distance badge such as " (<20 km)" or " (120 mi)" while keeping ISP parentheses
+    $ispinfo = (string) preg_replace('/\s*\((?:<)?\d+\s*(?:km|mi)\)\s*$/i', '', $ispinfo);
+
+    return trim($ispinfo);
 }
 
-$speedtest = getSpeedtestUserById($_GET['id']);
+$rawId = $_GET['id'] ?? null;
+if (!is_string($rawId) || trim($rawId) === '') {
+    echo '{}';
+    exit;
+}
+
+$speedtest = getSpeedtestUserById($rawId);
 if (!is_array($speedtest)) {
     echo '{}';
+    exit;
 }
-$speedtest = formatSpeedtestData($speedtest);
- 
-echo json_encode(array('timestamp'=>$speedtest['timestamp'],'download'=>$speedtest['dl'],'upload'=>$speedtest['ul'],'ping'=>$speedtest['ping'],'jitter'=>$speedtest['jitter'],'ispinfo'=>$speedtest['ispinfo']));
+
+echo json_encode(
+    [
+        'timestamp' => $speedtest['timestamp'] ?? '',
+        'download' => formatMetricValue($speedtest['dl'] ?? 0),
+        'upload' => formatMetricValue($speedtest['ul'] ?? 0),
+        'ping' => formatMetricValue($speedtest['ping'] ?? 0),
+        'jitter' => formatMetricValue($speedtest['jitter'] ?? 0),
+        'ispinfo' => extractIspDisplay((string) ($speedtest['ispinfo'] ?? '')),
+    ],
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+);

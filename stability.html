@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="İnternet Bağlantısı Kararlılık Testi - Ping, Jitter ve Paket Kaybı Analizi" />
+  <meta name="keywords" content="kararlılık testi, hız testi, ping testi, jitter, paket kaybı, stability test" />
+  <meta name="author" content="Haktan Bozer" />
+  <meta name="language" content="Turkish" />
+  <meta name="revisit-after" content="1 days" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https: http:;" />
+  <title>Kararlılık Testi | Ping & Paket Kaybı Analizi</title>
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Kararlılık Testi" />
+  <meta property="og:description" content="Bağlantınızın ping, jitter ve paket kaybını canlı olarak izleyin." />
+  <meta property="og:image" content="images/preview.jpg" />
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+  <link rel="alternate icon" href="favicon.ico" />
+  <script src="site.js?v=1"></script>
+  <style>
+    :root {
+      --bg: #060a14;
+      --bg-glow-1: rgba(56, 189, 248, 0.11);
+      --bg-glow-2: rgba(52, 211, 153, 0.08);
+      --surface: rgba(15, 23, 42, 0.78);
+      --surface-solid: #0f172a;
+      --surface-elevated: rgba(30, 41, 59, 0.65);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --dl: #38bdf8;
+      --dl-soft: rgba(56, 189, 248, 0.16);
+      --ul: #34d399;
+      --ul-soft: rgba(52, 211, 153, 0.16);
+      --ping: #fbbf24;
+      --ping-soft: rgba(251, 191, 36, 0.16);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.16);
+      --track: rgba(148, 163, 184, 0.15);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-glow-1: rgba(14, 165, 233, 0.12);
+      --bg-glow-2: rgba(16, 185, 129, 0.10);
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --surface-elevated: rgba(241, 245, 249, 0.9);
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --dl: #0369a1;
+      --dl-soft: rgba(2, 132, 199, 0.12);
+      --ul: #059669;
+      --ul-soft: rgba(5, 150, 105, 0.12);
+      --ping: #d97706;
+      --ping-soft: rgba(217, 119, 6, 0.12);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.12);
+      --track: rgba(15, 23, 42, 0.10);
+      --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    button, input, select { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--dl);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 15%, var(--bg-glow-1), transparent 42%),
+        radial-gradient(circle at 85% 20%, var(--bg-glow-2), transparent 42%);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.4rem 1.25rem 3rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.65rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .brand-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem 0.7rem;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .brand-logo-wrap img {
+      height: 17px;
+      width: auto;
+      display: block;
+    }
+
+    .brand-logo-wrap img.custom {
+      height: 30px;
+      max-width: 200px;
+      object-fit: contain;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      backdrop-filter: blur(12px);
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.79rem;
+      font-weight: 600;
+      padding: 0.34rem 0.62rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--dl);
+      color: #060a14;
+    }
+
+    html[data-theme="light"] .segmented button.active {
+      color: #ffffff;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 0.43rem 0.72rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.4rem;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      margin-bottom: 1.25rem;
+    }
+
+    .config-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .select-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    select {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0.55rem 0.8rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 0.62rem 1.35rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--dl), var(--dl-end, #0ea5e9));
+      color: #060a14;
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.25);
+    }
+
+    html[data-theme="light"] .primary-btn {
+      color: #ffffff;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .primary-btn.running {
+      background: linear-gradient(135deg, var(--danger), #e11d48);
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(244, 63, 94, 0.28);
+    }
+
+    .rating-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .rating-pill {
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      background: var(--track);
+      color: var(--text-muted);
+    }
+
+    .rating-pill.great, .rating-pill.good {
+      background: var(--ul-soft);
+      color: var(--ul);
+    }
+
+    .rating-pill.poor {
+      background: var(--ping-soft);
+      color: var(--ping);
+    }
+
+    .rating-pill.bad {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 960px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-tile {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 0.9rem;
+    }
+
+    .stat-lbl {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .stat-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-unit {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 0.2rem;
+    }
+
+    #pingChart {
+      width: 100%;
+      height: 290px;
+      display: block;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .extra-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .threshold-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      accent-color: var(--dl);
+      width: 170px;
+    }
+
+    footer {
+      margin-top: 1.75rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    footer a {
+      color: var(--dl);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img src="images/logo.svg" alt="LibreSpeed Logo" />
+        </div>
+        <div class="brand-text">
+          <h1 id="pageHeading">Kararlılık Testi</h1>
+          <p id="pageSub">Canlı Gecikme (Ping), Sapma (Jitter) ve Paket Kaybı İzleyici</p>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <a href="./" class="icon-btn">⚡ <span id="navBackSpeed">Hız Testi'ne Dön</span></a>
+
+        <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()"></button>
+
+        <div class="segmented" role="group" id="langGroup" aria-label="Dil">
+          <button type="button" id="langTr" class="active" onclick="setLanguage('tr')">TR</button>
+          <button type="button" id="langEn" onclick="setLanguage('en')">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="config-toolbar">
+          <div class="select-group">
+            <select id="durationSelect" aria-label="Duration">
+              <option value="60" id="dur60">60 Saniye</option>
+              <option value="90" id="dur90">90 Saniye</option>
+              <option value="120" id="dur120">2 Dakika</option>
+              <option value="180" id="dur180">3 Dakika</option>
+              <option value="300" id="dur300">5 Dakika</option>
+            </select>
+
+            <select id="targetSelect" aria-label="Target" onchange="updateStartButtonState()">
+              <option value="" id="optLocal">Yerel Sunucu</option>
+              <option value="https://www.google.com/generate_204">Google</option>
+              <option value="https://www.cloudflare.com/cdn-cgi/trace">Cloudflare</option>
+              <option value="https://www.apple.com/library/test/success.html">Apple</option>
+            </select>
+
+            <select id="serverSelect" aria-label="Server" style="display:none;" onchange="onServerChange(this.value)"></select>
+          </div>
+
+          <div class="btn-group">
+            <button type="button" id="startBtn" class="primary-btn" onclick="startStop()" disabled>Başlat</button>
+            <button type="button" id="resetBtn" class="icon-btn" onclick="resetTest()">Sıfırla</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="rating-banner">
+          <strong id="lblMetricsHeading" style="font-size:0.92rem;">Anlık Hat Kalitesi ve İstatistikler</strong>
+          <span id="rating" class="rating-pill">—</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-lbl" id="lblCur">Anlık</div>
+            <div><span class="stat-val" id="statCurrent" style="color:var(--dl)">—</span><span class="stat-unit">ms</span></div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-lbl" id="lblAvg">Ortalama</div>
+            <div><span class="stat-val" id="statAvg" style="color:var(--dl)">—</span><span class="stat-unit">ms</span></div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-lbl" id="lblJit">Sapma (Jitter)</div>
+            <div><span class="stat-val" id="statJitter" style="color:var(--ping)">—</span><span class="stat-unit">ms</span></div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-lbl" id="lblMin">En Düşük</div>
+            <div><span class="stat-val" id="statMin" style="color:var(--ul)">—</span><span class="stat-unit">ms</span></div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-lbl" id="lblMax">En Yüksek</div>
+            <div><span class="stat-val" id="statMax">—</span><span class="stat-unit">ms</span></div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-lbl" id="lblLoss">Kayıp İstek</div>
+            <div><span class="stat-val" id="statLoss">—</span><span class="stat-unit">%</span></div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-lbl" id="lblElapsed">Geçen Süre</div>
+            <div><span class="stat-val" id="statElapsed">00:00</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <canvas id="pingChart"></canvas>
+        <div class="extra-bar">
+          <label class="threshold-label">
+            <span id="lblAlertThreshold">Sesli Uyarı Eşiği:</span>
+            <input type="range" id="alertThreshold" min="0" max="500" step="10" value="0" oninput="updateThreshold(this.value)" />
+            <span id="thresholdValue">Kapalı</span>
+          </label>
+          <button type="button" class="icon-btn" id="downloadCsvBtn" onclick="downloadCsv()">📥 <span id="lblCsvBtn">CSV İndir</span></button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a href="./" id="footerSpeedLink">Hız Testi</a>
+      <span>·</span>
+      <a href="https://github.com/haktanbozer/speedtest" target="_blank" rel="noopener noreferrer" id="footerSourceLink">Kaynak Kodu</a>
+    </footer>
+  </div>
+
+  <script>
+    const I18N = {
+      tr: {
+        docTitle: "Kararlılık Testi | Ping & Paket Kaybı Analizi",
+        pageHeading: "Kararlılık Testi",
+        pageSub: "Canlı Gecikme (Ping), Sapma (Jitter) ve Paket Kaybı İzleyici",
+        navBackSpeed: "Hız Testi'ne Dön",
+        themeDark: "🌙 Koyu",
+        themeLight: "☀️ Açık",
+        dur60: "60 Saniye",
+        dur90: "90 Saniye",
+        dur120: "2 Dakika",
+        dur180: "3 Dakika",
+        dur300: "5 Dakika",
+        optLocal: "Yerel Sunucu",
+        btnStart: "Başlat",
+        btnStop: "Durdur",
+        btnFinding: "Sunucu Aranıyor...",
+        btnRetry: "Sunucuyu Tekrar Dene",
+        ariaLang: "Dil",
+        ariaDuration: "Süre",
+        ariaTarget: "Hedef",
+        ariaServer: "Sunucu",
+        btnReset: "Sıfırla",
+        metricsHeading: "Anlık Hat Kalitesi ve İstatistikler",
+        lblCur: "Anlık",
+        lblAvg: "Ortalama",
+        lblJit: "Sapma (Jitter)",
+        lblMin: "En Düşük",
+        lblMax: "En Yüksek",
+        lblLoss: "Kayıp İstek",
+        lblElapsed: "Geçen Süre",
+        rateGreat: "Harika",
+        rateGood: "İyi",
+        ratePoor: "Orta / Dalgalı",
+        rateBad: "Zayıf",
+        lblAlert: "Sesli Uyarı Eşiği:",
+        off: "Kapalı",
+        csvBtn: "CSV İndir",
+        footerSpeed: "Hız Testi",
+        footerSource: "Kaynak Kodu"
+      },
+      en: {
+        docTitle: "Stability Test | Ping & Packet Loss Monitor",
+        pageHeading: "Stability Test",
+        pageSub: "Real-Time Latency (Ping), Jitter & Packet Loss Monitor",
+        navBackSpeed: "Back to Speedtest",
+        themeDark: "🌙 Dark",
+        themeLight: "☀️ Light",
+        dur60: "60 Seconds",
+        dur90: "90 Seconds",
+        dur120: "2 Minutes",
+        dur180: "3 Minutes",
+        dur300: "5 Minutes",
+        optLocal: "Local Server",
+        btnStart: "Start",
+        btnStop: "Stop",
+        btnFinding: "Finding Server...",
+        btnRetry: "Retry Server",
+        ariaLang: "Language",
+        ariaDuration: "Duration",
+        ariaTarget: "Target",
+        ariaServer: "Server",
+        btnReset: "Reset",
+        metricsHeading: "Real-Time Line Quality & Statistics",
+        lblCur: "Current",
+        lblAvg: "Average",
+        lblJit: "Jitter",
+        lblMin: "Min",
+        lblMax: "Max",
+        lblLoss: "Packet Loss",
+        lblElapsed: "Elapsed",
+        rateGreat: "Great",
+        rateGood: "Good",
+        ratePoor: "Fair / Jittery",
+        rateBad: "Poor",
+        lblAlert: "Audio Alert Threshold:",
+        off: "Off",
+        csvBtn: "Download CSV",
+        footerSpeed: "Speedtest",
+        footerSource: "Source Code"
+      }
+    };
+
+    const STORAGE_KEYS = {
+      lang: "st_lang_v2",
+      theme: "st_theme_v2"
+    };
+
+    // A saved choice wins; otherwise Turkish, or English when the browser lists no Turkish at all
+    function detectLanguage() {
+      const saved = localStorage.getItem(STORAGE_KEYS.lang);
+      if (saved === "tr" || saved === "en") return saved;
+      if (SITE.lang()) return SITE.lang();
+      const preferred = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "tr"];
+      return preferred.some(function (l) { return /^tr\b/i.test(l); }) ? "tr" : "en";
+    }
+
+    let currentLang = detectLanguage();
+    let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) === "light" ? "light" : "dark";
+
+    let serverList = [];
+    let selectedServer = null;
+    let localServerReady = false;
+    let serverDiscoveryPending = false;
+
+    let worker = null;
+    let updater = null;
+    let running = false;
+    let allPingData = [];
+    let latestData = null;
+    let alertThresholdMs = 0;
+    let lastBeepTime = 0;
+    let audioCtx = null;
+
+    const VISIBLE_SECONDS = 60;
+
+    function I(id) {
+      return document.getElementById(id);
+    }
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.tr[key] || key;
+    }
+
+    // Marks one button of a segmented group as selected, visually and for screen readers
+    function setPressed(id, on) {
+      I(id).classList.toggle("active", on);
+      I(id).setAttribute("aria-pressed", String(on));
+    }
+
+    function setLanguage(lang, remember) {
+      currentLang = lang === "en" ? "en" : "tr";
+      if (remember !== false) localStorage.setItem(STORAGE_KEYS.lang, currentLang);
+      document.documentElement.lang = currentLang;
+      setPressed("langTr", currentLang === "tr");
+      setPressed("langEn", currentLang === "en");
+      applyTranslations();
+    }
+
+    function toggleTheme() {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      localStorage.setItem(STORAGE_KEYS.theme, currentTheme);
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      I("themeBtn").textContent = currentTheme === "dark" ? t("themeLight") : t("themeDark");
+      drawChart();
+    }
+
+    function applyTranslations() {
+      document.title = t("docTitle") + (SITE.title() ? " | " + SITE.title() : "");
+      I("pageHeading").textContent = t("pageHeading");
+      I("pageSub").textContent = t("pageSub");
+      I("navBackSpeed").textContent = t("navBackSpeed");
+      I("themeBtn").textContent = currentTheme === "dark" ? t("themeLight") : t("themeDark");
+      I("dur60").textContent = t("dur60");
+      I("dur90").textContent = t("dur90");
+      I("dur120").textContent = t("dur120");
+      I("dur180").textContent = t("dur180");
+      I("dur300").textContent = t("dur300");
+      I("optLocal").textContent = t("optLocal");
+      I("resetBtn").textContent = t("btnReset");
+      I("langGroup").setAttribute("aria-label", t("ariaLang"));
+      I("durationSelect").setAttribute("aria-label", t("ariaDuration"));
+      I("targetSelect").setAttribute("aria-label", t("ariaTarget"));
+      I("serverSelect").setAttribute("aria-label", t("ariaServer"));
+      I("lblMetricsHeading").textContent = t("metricsHeading");
+      I("lblCur").textContent = t("lblCur");
+      I("lblAvg").textContent = t("lblAvg");
+      I("lblJit").textContent = t("lblJit");
+      I("lblMin").textContent = t("lblMin");
+      I("lblMax").textContent = t("lblMax");
+      I("lblLoss").textContent = t("lblLoss");
+      I("lblElapsed").textContent = t("lblElapsed");
+      I("lblAlertThreshold").textContent = t("lblAlert");
+      I("thresholdValue").textContent = alertThresholdMs > 0 ? alertThresholdMs + " ms" : t("off");
+      I("lblCsvBtn").textContent = t("csvBtn");
+      I("footerSpeedLink").textContent = t("footerSpeed");
+      I("footerSourceLink").textContent = t("footerSource");
+
+      updateStartButtonState();
+      updateUI();
+      drawChart();
+    }
+
+    function joinServerUrl(server, path) {
+      if (!server) return path;
+      if (!path) return server;
+      if (server.charAt(server.length - 1) === "/" || path.charAt(0) === "/") return server + path;
+      return server + "/" + path;
+    }
+
+    async function discoverServers() {
+      serverDiscoveryPending = true;
+      updateStartButtonState();
+      await SITE.load();
+      SITE.applyLook();
+      setLanguage(detectLanguage(), false);
+      if (Array.isArray(SITE.get("servers"))) serverList = SITE.get("servers");
+      if (serverList.length === 0) try {
+        const res = await fetch("server-list.json?r=" + Math.random(), { cache: "no-store" });
+        if (res.ok) {
+          const parsed = await res.json();
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            serverList = parsed;
+          }
+        }
+      } catch (e) {}
+
+      if (serverList.length === 0) {
+        localServerReady = true;
+        serverDiscoveryPending = false;
+        updateStartButtonState();
+        return;
+      }
+
+      if (serverList.length === 1) {
+        selectedServer = serverList[0];
+        localServerReady = true;
+        serverDiscoveryPending = false;
+        updateStartButtonState();
+        return;
+      }
+
+      let completed = 0;
+      let best = null;
+      const sel = I("serverSelect");
+      sel.textContent = "";
+      serverList.forEach(function (srv, idx) {
+        const baseUrl = joinServerUrl(srv.server, srv.pingURL);
+        const url = baseUrl + (baseUrl.indexOf("?") !== -1 ? "&" : "?") + "cors=true&r=" + Math.random();
+        const xhr = new XMLHttpRequest();
+        const t0 = performance.now();
+        xhr.timeout = 2000;
+        xhr.onload = function () {
+          if (xhr.status < 200 || xhr.status >= 300) {
+            srv.pingT = -1;
+            finishOne();
+            return;
+          }
+          const rtt = performance.now() - t0;
+          srv.pingT = rtt;
+          if (best === null || rtt < best.pingT) best = srv;
+          finishOne();
+        };
+        xhr.onerror = xhr.ontimeout = function () {
+          srv.pingT = -1;
+          finishOne();
+        };
+        function finishOne() {
+          completed++;
+          if (completed === serverList.length) {
+            serverList.forEach(function (sItem, j) {
+              if (sItem.pingT <= 0) return;
+              const opt = document.createElement("option");
+              opt.value = String(j);
+              opt.textContent = sItem.name + " (" + Math.round(sItem.pingT) + " ms)";
+              if (sItem === best) opt.selected = true;
+              sel.appendChild(opt);
+            });
+            selectedServer = best;
+            sel.style.display = sel.options.length > 1 ? "" : "none";
+            serverDiscoveryPending = false;
+            localServerReady = selectedServer !== null;
+            updateStartButtonState();
+          }
+        }
+        xhr.open("GET", url, true);
+        xhr.send();
+      });
+    }
+
+    function onServerChange(idxStr) {
+      const idx = Number(idxStr);
+      if (serverList[idx]) selectedServer = serverList[idx];
+    }
+
+    function canStartTest() {
+      return Boolean(I("targetSelect").value) || localServerReady;
+    }
+
+    function updateStartButtonState() {
+      const btn = I("startBtn");
+      if (running) {
+        btn.disabled = false;
+        btn.classList.add("running");
+        btn.textContent = t("btnStop");
+        return;
+      }
+      btn.classList.remove("running");
+      if (serverDiscoveryPending && !I("targetSelect").value) {
+        btn.disabled = true;
+        btn.textContent = t("btnFinding");
+      } else {
+        btn.disabled = false;
+        btn.textContent = canStartTest() ? t("btnStart") : t("btnRetry");
+      }
+    }
+
+    function startStop() {
+      if (running) {
+        if (worker) worker.postMessage("abort");
+        stopTest();
+      } else if (canStartTest()) {
+        startTest();
+      } else if (!serverDiscoveryPending) {
+        discoverServers();
+      }
+    }
+
+    function startTest() {
+      allPingData = [];
+      latestData = null;
+      resetMetricsUI();
+
+      running = true;
+      I("durationSelect").disabled = true;
+      I("targetSelect").disabled = true;
+      I("serverSelect").disabled = true;
+      updateStartButtonState();
+
+      const externalTarget = I("targetSelect").value;
+      const workerSettings = {
+        duration: parseInt(I("durationSelect").value, 10) || 60,
+        ping_allowPerformanceApi: true,
+        url_ping_external: externalTarget
+      };
+
+      if (!externalTarget && selectedServer) {
+        workerSettings.url_ping = joinServerUrl(selectedServer.server, selectedServer.pingURL);
+      }
+
+      const currentWorker = new Worker("stability_worker.js?v=2.2");
+      worker = currentWorker;
+      worker.onmessage = function (e) {
+        if (worker !== currentWorker) return;
+        let data;
+        try {
+          data = JSON.parse(e.data);
+        } catch (err) {
+          return;
+        }
+        latestData = data;
+        if (Array.isArray(data.pingData) && data.pingData.length > 0) {
+          for (let i = 0; i < data.pingData.length; i++) {
+            allPingData.push(data.pingData[i]);
+          }
+        }
+        if (alertThresholdMs > 0 && data.currentPing > alertThresholdMs) {
+          playBeep();
+        }
+        if (data.testState >= 4) {
+          stopTest();
+        }
+      };
+
+      updater = setInterval(function () {
+        if (worker) worker.postMessage("status");
+      }, 200);
+      worker.postMessage("start " + JSON.stringify(workerSettings));
+    }
+
+    function stopTest() {
+      running = false;
+      I("durationSelect").disabled = false;
+      I("targetSelect").disabled = false;
+      I("serverSelect").disabled = false;
+      updateStartButtonState();
+      if (updater) {
+        clearInterval(updater);
+        updater = null;
+      }
+      if (worker) {
+        const stoppedWorker = worker;
+        stoppedWorker.postMessage("status");
+        setTimeout(function () {
+          try {
+            stoppedWorker.terminate();
+          } catch (e) {}
+          if (worker === stoppedWorker) worker = null;
+        }, 350);
+      }
+    }
+
+    function resetTest() {
+      if (running) {
+        if (worker) worker.postMessage("abort");
+        stopTest();
+      }
+      allPingData = [];
+      latestData = null;
+      resetMetricsUI();
+      drawChart();
+    }
+
+    function resetMetricsUI() {
+      I("statCurrent").textContent = "—";
+      I("statAvg").textContent = "—";
+      I("statMin").textContent = "—";
+      I("statMax").textContent = "—";
+      I("statJitter").textContent = "—";
+      I("statLoss").textContent = "—";
+      I("statElapsed").textContent = "00:00";
+      I("rating").textContent = "—";
+      I("rating").className = "rating-pill";
+    }
+
+    function fmt(v) {
+      const n = Number(v);
+      if (!isFinite(n) || n <= 0) return "—";
+      if (n < 10) return n.toFixed(2);
+      if (n < 100) return n.toFixed(1);
+      return n.toFixed(0);
+    }
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    }
+
+    function getRating(avg, jit, loss) {
+      if (avg <= 0) return { text: "—", cls: "rating-pill" };
+      if (avg < 30 && jit < 5 && loss < 0.5) return { text: t("rateGreat"), cls: "rating-pill great" };
+      if (avg < 60 && jit < 15 && loss < 2) return { text: t("rateGood"), cls: "rating-pill good" };
+      if (avg < 100 && jit < 30 && loss < 5) return { text: t("ratePoor"), cls: "rating-pill poor" };
+      return { text: t("rateBad"), cls: "rating-pill bad" };
+    }
+
+    function updateUI() {
+      if (!latestData) return;
+      const d = latestData;
+      I("statCurrent").textContent = fmt(d.currentPing);
+      I("statAvg").textContent = fmt(d.avgPing);
+      I("statMin").textContent = d.minPing > 0 ? fmt(d.minPing) : "—";
+      I("statMax").textContent = fmt(d.maxPing);
+      I("statJitter").textContent = fmt(d.jitter);
+      I("statLoss").textContent = d.totalSamples > 0 ? d.packetLoss.toFixed(1) : "—";
+      I("statElapsed").textContent = fmtTime(d.elapsed);
+
+      const r = getRating(d.avgPing, d.jitter, d.packetLoss);
+      I("rating").textContent = r.text;
+      I("rating").className = r.cls;
+    }
+
+    function getYSteps(yMax) {
+      if (yMax <= 50) return [10, 20, 30, 40, 50];
+      if (yMax <= 100) return [20, 40, 60, 80, 100];
+      if (yMax <= 200) return [50, 100, 150, 200];
+      if (yMax <= 500) return [100, 200, 300, 400, 500];
+      const step = Math.ceil(yMax / 5 / 100) * 100;
+      const steps = [];
+      for (let v = step; v <= yMax; v += step) steps.push(v);
+      return steps;
+    }
+
+    function drawChart() {
+      const canvas = I("pingChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const dp = window.devicePixelRatio || 1;
+      const cw = canvas.clientWidth * dp;
+      const ch = canvas.clientHeight * dp;
+      if (cw === 0 || ch === 0) return;
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      } else {
+        ctx.clearRect(0, 0, cw, ch);
+      }
+
+      const padL = 48 * dp;
+      const padR = 16 * dp;
+      const padT = 16 * dp;
+      const padB = 30 * dp;
+      const plotW = cw - padL - padR;
+      const plotH = ch - padT - padB;
+
+      const styles = getComputedStyle(document.documentElement);
+      const lineColor = styles.getPropertyValue("--dl").trim() || "#38bdf8";
+      const fillColor = styles.getPropertyValue("--dl-soft").trim() || "rgba(56,189,248,0.16)";
+      const gridColor = styles.getPropertyValue("--border").trim() || "rgba(148,163,184,0.18)";
+      const textColor = styles.getPropertyValue("--text-muted").trim() || "#94a3b8";
+      const lostColor = styles.getPropertyValue("--danger").trim() || "#f43f5e";
+
+      const data = allPingData;
+      const maxTime = data.length > 0 ? data[data.length - 1].t : 0;
+      const timeStart = maxTime <= VISIBLE_SECONDS ? 0 : maxTime - VISIBLE_SECONDS;
+      const timeEnd = maxTime <= VISIBLE_SECONDS ? VISIBLE_SECONDS : maxTime;
+
+      let lo = 0;
+      let hi = data.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (data[mid].t < timeStart) lo = mid + 1;
+        else hi = mid - 1;
+      }
+      const visStart = lo;
+
+      let yMax = 50;
+      for (let i = visStart; i < data.length && data[i].t <= timeEnd; i++) {
+        if (!data[i].lost && data[i].ping > yMax) yMax = data[i].ping;
+      }
+      yMax = Math.ceil((yMax * 1.2) / 10) * 10;
+
+      ctx.font = (11 * dp) + "px system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = dp;
+      ctx.fillStyle = textColor;
+      ctx.textAlign = "right";
+
+      const ySteps = getYSteps(yMax);
+      for (let s = 0; s < ySteps.length; s++) {
+        const yVal = ySteps[s];
+        if (yVal > yMax) continue;
+        const y = padT + plotH - (yVal / yMax) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillText(yVal + (s === ySteps.length - 1 || ySteps[s + 1] > yMax ? " ms" : ""), padL - 6 * dp, y);
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const timeSpan = timeEnd - timeStart;
+      const tickInterval = 10;
+      const firstTick = Math.ceil(timeStart / tickInterval) * tickInterval;
+      for (let sec = firstTick; sec <= timeEnd; sec += tickInterval) {
+        const x = padL + ((sec - timeStart) / timeSpan) * plotW;
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+        ctx.fillText(fmtTime(sec), x, padT + plotH + 5 * dp);
+      }
+
+      if (alertThresholdMs > 0 && alertThresholdMs <= yMax) {
+        const threshY = padT + plotH - (alertThresholdMs / yMax) * plotH;
+        ctx.save();
+        ctx.setLineDash([6 * dp, 4 * dp]);
+        ctx.strokeStyle = lostColor;
+        ctx.lineWidth = 1.5 * dp;
+        ctx.beginPath();
+        ctx.moveTo(padL, threshY);
+        ctx.lineTo(padL + plotW, threshY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (data.length < 2) return;
+
+      const visible = [];
+      for (let i = visStart; i < data.length && data[i].t <= timeEnd; i++) {
+        visible.push(data[i]);
+      }
+      if (visible.length === 0) return;
+
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < visible.length; i++) {
+        if (visible[i].lost) continue;
+        const px = padL + ((visible[i].t - timeStart) / timeSpan) * plotW;
+        const py = padT + plotH - (visible[i].ping / yMax) * plotH;
+        if (!started) {
+          ctx.moveTo(px, padT + plotH);
+          ctx.lineTo(px, py);
+          started = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      }
+      if (started) {
+        for (let i = visible.length - 1; i >= 0; i--) {
+          if (!visible[i].lost) {
+            const px = padL + ((visible[i].t - timeStart) / timeSpan) * plotW;
+            ctx.lineTo(px, padT + plotH);
+            break;
+          }
+        }
+        ctx.closePath();
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      started = false;
+      for (let i = 0; i < visible.length; i++) {
+        if (visible[i].lost) {
+          started = false;
+          continue;
+        }
+        const px = padL + ((visible[i].t - timeStart) / timeSpan) * plotW;
+        const py = padT + plotH - (visible[i].ping / yMax) * plotH;
+        if (!started) {
+          ctx.moveTo(px, py);
+          started = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      }
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 2.2 * dp;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      for (let i = 0; i < visible.length; i++) {
+        if (!visible[i].lost) continue;
+        const px = padL + ((visible[i].t - timeStart) / timeSpan) * plotW;
+        ctx.beginPath();
+        ctx.arc(px, padT + plotH - 10 * dp, 3.5 * dp, 0, Math.PI * 2);
+        ctx.fillStyle = lostColor;
+        ctx.fill();
+      }
+    }
+
+    function updateThreshold(val) {
+      alertThresholdMs = parseInt(val, 10) || 0;
+      I("thresholdValue").textContent = alertThresholdMs > 0 ? alertThresholdMs + " ms" : t("off");
+    }
+
+    function playBeep() {
+      const now = Date.now();
+      if (now - lastBeepTime < 1000) return;
+      lastBeepTime = now;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = 820;
+        gain.gain.value = 0.25;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+      } catch (e) {}
+    }
+
+    function downloadCsv() {
+      if (allPingData.length === 0) return;
+      let csv = currentLang === "en" ? "elapsed_sec,ping_ms,lost\n" : "gecen_sure_sn,ping_ms,kayip\n";
+      for (let i = 0; i < allPingData.length; i++) {
+        const d = allPingData[i];
+        csv += d.t.toFixed(3) + "," + d.ping.toFixed(2) + "," + (d.lost ? "1" : "0") + "\n";
+      }
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const prefix = currentLang === "en" ? "stability_test_" : "kararlilik_testi_";
+      a.download = prefix + new Date().toISOString().slice(0, 19).replace(/:/g, "-") + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function frame() {
+      requestAnimationFrame(frame);
+      if (running) {
+        updateUI();
+        drawChart();
+      }
+    }
+
+    window.addEventListener("resize", drawChart);
+
+    (function init() {
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      SITE.applyLook();
+      setLanguage(currentLang, false);
+      discoverServers();
+      frame();
+    })();
+  </script>
+</body>
+</html>

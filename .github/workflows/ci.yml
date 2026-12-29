@@ -1,0 +1,277 @@
+name: PHP 8.6 & E2E Cloud Verification
+
+on:
+  push:
+    branches: [master, main, modern-tr-en, 'claude/**']
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+jobs:
+  php86-and-browser-e2e:
+    name: PHP 8.6 Strict API + Playwright Browser E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.6 with strict extensions
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: gd, pdo_sqlite, mbstring, curl, iconv
+          ini-values: error_reporting=E_ALL, display_errors=On, post_max_size=128M, upload_max_filesize=128M, output_buffering=Off, zlib.output_compression=Off
+          coverage: none
+
+      - name: Lint all PHP files on PHP 8.6
+        run: |
+          php -v
+          find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -d error_reporting=E_ALL -l
+
+      - name: Start multi-worker PHP 8.6 test server
+        run: |
+          rm -f /tmp/php86_errors.log /tmp/test_telemetry.sqlite
+          PASSWORD="StrongTestSecret123" \
+          SQLITE_DB_FILE="/tmp/test_telemetry.sqlite" \
+          PHP_CLI_SERVER_WORKERS=8 \
+          nohup php \
+            -d error_reporting=32767 \
+            -d log_errors=1 \
+            -d display_errors=0 \
+            -d error_log=/tmp/php86_errors.log \
+            -d post_max_size=128M \
+            -d upload_max_filesize=128M \
+            -d output_buffering=Off \
+            -d zlib.output_compression=Off \
+            -S 127.0.0.1:8080 -t . >/tmp/php86_stdout.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8080/backend/empty.php >/dev/null; then
+              echo "PHP 8.6 server listening on 127.0.0.1:8080"
+              break
+            fi
+            sleep 0.5
+          done
+
+      - name: Run PHP 8.6 Runtime, Security, GD Image & Zero-Deprecation Suite
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8080
+          PHP_SERVER_ERROR_LOG: /tmp/php86_errors.log
+          SQLITE_DB_FILE: /tmp/test_telemetry.sqlite
+        run: php -d error_reporting=E_ALL tests/verify_php86_api.php
+
+      - name: Set up Node.js & Playwright Chromium
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright & Run Live Headless Browser Speedtest E2E
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8080
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/worker_regression.mjs
+          node tests/ui_regression.mjs
+          node tests/setup_wizard.mjs
+          node tests/e2e_browser.mjs
+
+      - name: Final check of PHP 8.6 server error log after Browser E2E
+        run: |
+          if [ -f /tmp/php86_errors.log ]; then
+            if grep -Ei "\b(Deprecated|Warning|Notice|Fatal error|Parse error|Uncaught)\b" /tmp/php86_errors.log; then
+              echo "Found PHP 8.6 errors during E2E test!"
+              exit 1
+            fi
+          fi
+          echo "Zero PHP 8.6 errors/deprecations confirmed after full browser E2E run."
+
+  php-compat:
+    name: PHP ${{ matrix.php }} Compatibility (Lint + API Suite)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, pdo_sqlite, mbstring, curl, iconv
+          coverage: none
+
+      - name: Lint all PHP files
+        run: find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -d error_reporting=-1 -l
+
+      - name: Run live API, security & zero-deprecation suite
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8080
+          PHP_SERVER_ERROR_LOG: /tmp/php_errors.log
+          SQLITE_DB_FILE: /tmp/test_telemetry.sqlite
+          PASSWORD: StrongTestSecret123
+          PHP_CLI_SERVER_WORKERS: 8
+        run: |
+          nohup php -d error_reporting=-1 -d log_errors=1 -d display_errors=0 \
+            -d error_log=/tmp/php_errors.log -S 127.0.0.1:8080 -t . >/tmp/php_stdout.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/backend/empty.php >/dev/null && break
+            sleep 0.5
+          done
+          php -d error_reporting=-1 tests/verify_php86_api.php
+
+      - name: Run settings and backup suite on an empty database
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8090
+          SQLITE_DB_FILE: /tmp/test_settings.sqlite
+          PASSWORD: StrongTestSecret123
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          nohup php -d error_reporting=-1 -d log_errors=1 -d display_errors=0 \
+            -d error_log=/tmp/php_settings_errors.log -S 127.0.0.1:8090 -t . >/tmp/php_settings.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8090/backend/empty.php >/dev/null && break
+            sleep 0.5
+          done
+          php -d error_reporting=-1 tests/verify_settings.php
+          ! grep -E "PHP (Warning|Deprecated|Notice|Fatal)" /tmp/php_settings_errors.log
+
+  database-backends:
+    name: ${{ matrix.db }} Backend
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { db: mysql, port: 3306, user: root }
+          - { db: postgresql, port: 5432, user: postgres }
+    services:
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_ROOT_PASSWORD: rootpw, MYSQL_DATABASE: st }
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h127.0.0.1 -prootpw" --health-interval 5s --health-retries 20
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: rootpw, POSTGRES_DB: st }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.6
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: gd, pdo_mysql, pdo_pgsql, mbstring, curl
+          coverage: none
+
+      - name: Import schema and run backend checks
+        env:
+          DB_TYPE: ${{ matrix.db }}
+          DB_HOSTNAME: 127.0.0.1
+          DB_PORT: ${{ matrix.port }}
+          DB_NAME: st
+          DB_USERNAME: ${{ matrix.user }}
+          DB_PASSWORD: rootpw
+          PGPASSWORD: rootpw
+          ADMIN_PASSWORD: StrongTestSecret123
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          if [ "$DB_TYPE" = mysql ]; then
+            mysql -h127.0.0.1 -uroot -prootpw st < results/telemetry_mysql.sql
+          else
+            psql -q -v ON_ERROR_STOP=1 -h127.0.0.1 -Upostgres st < results/telemetry_postgresql.sql
+          fi
+          nohup php -S 127.0.0.1:8080 -t . >/tmp/php.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/backend/empty.php >/dev/null && break
+            sleep 0.5
+          done
+          php tests/verify_db_backends.php || { cat /tmp/php.log; exit 1; }
+          php tests/verify_settings.php || { cat /tmp/php.log; exit 1; }
+
+      - name: Run the setup wizard against an empty database
+        env:
+          PGPASSWORD: rootpw
+          WIZARD_DB: '{"db_type":"${{ matrix.db }}","db_host":"127.0.0.1","db_port":"${{ matrix.port }}","db_name":"wiz","db_user":"${{ matrix.user }}","db_pass":"rootpw"}'
+        run: |
+          if [ "${{ matrix.db }}" = mysql ]; then
+            mysql -h127.0.0.1 -uroot -prootpw -e "CREATE DATABASE wiz"
+          else
+            psql -h127.0.0.1 -Upostgres -c "CREATE DATABASE wiz"
+          fi
+          npm init -y >/dev/null
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/setup_wizard.mjs
+
+  docker-php86-smoke:
+    name: Docker & Codespaces PHP 8.6 Container Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Codespaces Devcontainer Image (PHP 8.6 CLI)
+        run: |
+          docker build -t speedtest-devcontainer:php86 -f .devcontainer/Dockerfile .devcontainer
+          docker run --rm speedtest-devcontainer:php86 php -v | grep "PHP 8.6"
+          docker run --rm speedtest-devcontainer:php86 php -m | grep -x mbstring
+
+      - name: Build & Verify Standalone Docker Container (php:8.6-apache)
+        run: |
+          docker build -t speedtest-apache:php86 .
+          docker run -d --name st-standalone -p 8088:80 -e TELEMETRY=true -e PASSWORD=DockerSecret123 -e TITLE="Bulut Hız Testi" speedtest-apache:php86
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8088/backend/empty.php >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          docker exec st-standalone php -v | grep "PHP 8.6"
+          HEADERS=$(curl -sSI http://127.0.0.1:8088/)
+          echo "$HEADERS" | grep -i "X-Content-Type-Options: nosniff"
+          echo "$HEADERS" | grep -i "X-Frame-Options: SAMEORIGIN"
+          curl -fsS http://127.0.0.1:8088/ | grep "Bulut Hız Testi"
+          curl -fsS http://127.0.0.1:8088/ | grep 'og:image" content="http://127.0.0.1:8088/images/preview.jpg"'
+          curl -fsS -o /dev/null http://127.0.0.1:8088/images/preview.jpg
+          curl -fsS http://127.0.0.1:8088/admin/ | grep -i "Yönetim Paneli"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/results/stats.php)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/install.php)" = "404"
+          curl -fsS http://127.0.0.1:8088/results/site.php | grep '"available":true'
+          curl -sSI http://127.0.0.1:8088/admin/ | grep -i "X-Robots-Tag: noindex"
+          curl -fsS "http://127.0.0.1:8088/backend/getIP.php?lang=tr" | grep "processedString"
+          curl -fsS "http://127.0.0.1:8088/backend/garbage.php?ckSize=1" -o /tmp/g.bin
+          BYTES=$(wc -c < /tmp/g.bin | tr -d ' ')
+          test "$BYTES" -eq 1048576
+          # Telemetry insert and admin login need mbstring, which php:8.6 images do not bundle
+          curl -fsS -d "dl=100&ul=50&ping=5&jitter=1" http://127.0.0.1:8088/results/telemetry.php | grep "^id "
+          CSRF=$(curl -fsS -c /tmp/admin.jar http://127.0.0.1:8088/admin/ | grep -oE 'csrf_token" value="[a-f0-9]{64}' | grep -oE '[a-f0-9]{64}$')
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/admin.jar -d "csrf_token=$CSRF&username=admin&password=DockerSecret123" 'http://127.0.0.1:8088/admin/?op=login')" = "303"
+          # The ID salt must survive a restart, or every shared result link changes
+          docker rm -f st-standalone
+          docker run -d --name st-salt -p 8088:80 -e TELEMETRY=true -e ENABLE_ID_OBFUSCATION=true speedtest-apache:php86
+          wait_up() { for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8088/backend/empty.php >/dev/null 2>&1 && return; sleep 1; done; }
+          wait_up
+          ID=$(curl -fsS -d "dl=77.5&ul=5&ping=5&jitter=1" http://127.0.0.1:8088/results/telemetry.php | cut -d' ' -f2)
+          docker restart st-salt
+          wait_up
+          curl -fsS "http://127.0.0.1:8088/results/json.php?id=$ID" | grep '"download":"77.5"'
+          docker rm -f st-salt
+
+      - name: Verify Frontend Multi-Server Mode Container
+        run: |
+          docker run -d --name st-frontend -p 8089:80 -e MODE=frontend -e TITLE="Çoklu Sunucu Testi" speedtest-apache:php86
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8089/ >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8089/ | grep "__SPEEDTEST_ENV__"
+          docker rm -f st-frontend

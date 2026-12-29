@@ -29,19 +29,12 @@ The following browsers are officially supported:
 
 Client side, the test can use up to 500MB of RAM on very fast connections.
 
-## Quick start guides
-These guides cover a simple single server installation of the Speedtest.
-
-* [Quick start installation guide for Ubuntu Server 19.04](https://fdossena.com/?p=speedtest/quickstart_v5_ubuntu.frag)
-
-More guides will be added later
-
 ## Installation
 
 ### Single server, PHP
 Server side, you'll need:
 * Apache 2 (nginx and IIS also supported). A fast internet connection is required (possibly gigabit), and the web server must accept large POST requests (up to 20MB)
-* PHP 5.4 or newer, a 64-bit version is strongly recommended
+* PHP 7.4 or newer, a 64-bit version is strongly recommended
 * OpenSSL and its PHP module (this is usually installed automatically by most distros)
 * If you want to store test results (telemetry), one of the following:
     - MySQL/MariaDB and its PHP PDO module
@@ -66,60 +59,34 @@ The test supports storing test results and can generate shareable images that us
 
 To use this function, you will need a database. The test supports MySQL, PostgreSQL and SQLite as backends.
 
-##### Creating the database
-This step is only required for MySQL and PostgreSQL. If you want to use SQLite, skip to the next step.
+##### Setup wizard
+Open `install.php` in your browser. The wizard asks for the key stored in `results/setup_key.php` on your server, then creates the tables, the first admin account and `results/telemetry_settings.local.php`. For MySQL and PostgreSQL, create an empty database and its user first.
 
-Log into your database using phpMyAdmin or a similar software and create a new database. Inside the `results` folder you will find `telemetry_mysql.sql` and `telemetry_postgresql.sql`, which are templates for MySQL and PostgreSQL respectively. Import the one you need, and you will see a `speedtest_users` table in the database. You can delete the templates afterwards.
+##### Manual configuration
+Instead of using the wizard, you can set `$db_type` (`mysql`, `postgresql` or `sqlite`) and the credentials in `results/telemetry_settings.php`, or use the `DB_TYPE`, `DB_HOSTNAME`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD` environment variables.
 
-##### Configuring telemetry
-Open `results/telemetry_settings.php` in a text editor. Set `$db_type` to either `mysql`,`postgresql` or `sqlite`.
-
-If you chose to use SQLite, you might want to change `$Sqlite_db_file` to another path where you want the database to be stored. Just make sure that the file cannot be downloaded by users. Sqlite doesn't require any additional configuration, you can skip the rest of this section.
-
-If you chose to use MySQL, you must set your database credentials:
-```php
-$MySql_username="USERNAME"; //your database username
-$MySql_password="PASSWORD"; //your database password
-$MySql_hostname="DB_HOSTNAME"; //database address, usually localhost
-$MySql_databasename="DB_NAME"; //the name of the database where you loaded telemetry_mysql.sql
-```
-
-If you chose to use PostgreSQL, you must set your database credentials:
-```php
-$PostgreSql_username="USERNAME"; //your database username
-$PostgreSql_password="PASSWORD"; //your database password
-$PostgreSql_hostname="DB_HOSTNAME"; //database address, usually localhost
-$PostgreSql_databasename="DB_NAME"; //the name of the database where you loaded telemetry_postgresql.sql
-```
+* For MySQL and PostgreSQL, import `results/telemetry_mysql.sql` or `results/telemetry_postgresql.sql` into the database
+* For SQLite, set `$Sqlite_db_file` (or `SQLITE_DB_FILE`) to a path that cannot be downloaded by users
+* Set `ADMIN_PASSWORD`, or `$admin_initial_password_hash` in the settings file, to create the first admin account
 
 ##### Results sharing
 This feature generates an image that can be share by the user containing the download, upload, ping, jitter and ISP (if enabled).
 
 By default, the telemetry generates a progressive ID for each test. Even if no sensitive information is leaked, you might not want users to be able to guess other test IDs. To avoid this, you can turn on ID obfuscation, which turns IDs into a reversible hash, much like YouTube video IDs.
 
-To enable ID obfuscation, edit `results/telemetry_settings.php` and set `$enable_id_obfuscation` to `true`. From now on, all test IDs will be obfuscated using a unique salt. The IDs in the database are still progressive, but users will only know their obfuscated versions and won't be able to easily guess other IDs.
+The setup wizard enables ID obfuscation by default. To enable it by hand, edit `results/telemetry_settings.php` and set `$enable_id_obfuscation` to `true`. From now on, all test IDs will be obfuscated using a unique salt. The IDs in the database are still progressive, but users will only know their obfuscated versions and won't be able to easily guess other IDs.
 
 __Important:__ ID obfuscation currently only works on 64-bit PHP!
 
-While you're editing `results/telemetry_settings.php`, you might want to set `$redact_ip_addresses` to `true`, this way, all IP addresses will be removed from the telemetry for better privacy. This is disabled by default.
+IP addresses can be masked before they are stored. Enable this in the Settings tab of the admin panel or with `REDACT_IP_ADDRESSES=true`. This is disabled by default.
 
 ##### Seeing the results
-A basic front-end for visualizing and searching tests by ID is available in `results/stats.php`.
-
-A login is required to access the interface. __Important__: change the default password in `results/telemetry_settings.php`.
-
-#### The end
-Now that the test is installed, rename one of the examples to `index.html` and delete the other examples.  
-The best starting point for most people is `example-singleServer-gauges.html`. If you want to use telemetry and results sharing, use `example-singleServer-full.html` instead.
-
-If you're not using telemetry and results sharing, you can delete the `results` folder too.
-
-Details about the examples and how to make custom UIs will be discussed later. If you don't want to make a custom UI, feel free to modify the example and replace "LibreSpeed Example" with the name of your test.
+Results can be viewed, searched, exported and deleted in the admin panel at `admin/`. The panel also contains the site settings, the list of test servers, and backup and restore. See `README.md` for details.
 
 #### Privacy
 Telemetry contains personal information (according to GDPR defintion), therefore it is important to treat this data respectfully of national and international laws, especially if you plan to offer the service in the European Union.
 
-`example-singleServer-full.html` and `example-multipleServers-full.html` both contain a privacy policy for the service: you MUST read it, change it if necessary, and add your email address for data deletion requests. __Failure to comply with GDPR regulations can get you in serious trouble.__
+`index.html` contains a privacy policy for the service: you MUST read it, change it if necessary, and set your email address for data deletion requests in the setup wizard or the Settings tab. __Failure to comply with GDPR regulations can get you in serious trouble.__
 
 ### Multiple servers, PHP
 The speedtest can automatically choose between multiple test points and use the one with the lowest ping in a list.
@@ -135,7 +102,7 @@ This is the server that your users will first connect to. It hosts the UI, the J
 
 Requirements:
 * Apache 2 (nginx and IIS also supported). A fast connection is not mandatory, but is still recommended
-* PHP 5.4 or newer
+* PHP 7.4 or newer
 * If you want to store test results (telemetry), one of the following:
     - MySQL/MariaDB and its PHP PDO module
     - PostgreSQL and its PHP PDO module
@@ -143,70 +110,21 @@ Requirements:
 * If you want to enable results sharing:
     - FreeType 2 and its PHP module (this is usually installed automatically by most distros)
 
-To install the speedtest frontend, copy the following files to your web server:
-* `speedtest.js`
-* `speedtest_worker.js`
-* Optionally, the `results` folder
-* One of the `multipleServers` examples (the best starting points are `example-multipleServers-pretty.html` if you don't want to use telemetry and results sharing, `example-multipleServers-full.html` if you want to use them). Rename the example you choose to `index.html`
+To install the speedtest frontend, install it like a single server.
 
 __Important:__ The speedtest needs write permissions in the installation folder!
 
 ##### Server list
-Edit `index.html`, you will see a list of servers:
-```js
-var SPEEDTEST_SERVERS=[
-	{
-		"name":"Speedtest Demo Server 1", //user friendly name for the server
-		"server":"//mpotdemo.fdossena.com/", //URL to the server. // at the beginning will be replaced with http:// or https:// automatically
-		"dlURL":"garbage.php",  //path to download test on this server (garbage.php or replacement)
-		"ulURL":"empty.php",  //path to upload test on this server (empty.php or replacement)
-		"pingURL":"empty.php",  //path to ping/jitter test on this server (empty.php or replacement)
-		"getIpURL":"getIP.php"  //path to getIP on this server (getIP.php or replacement)
-	},
-	{
-		"name":"Speedtest Demo Server 2",
-		"server":"//mpotdemo2.fdossena.com/",
-		"dlURL":"garbage.php",
-		"ulURL":"empty.php",
-		"pingURL":"empty.php",
-		"getIpURL":"getIP.php"
-	}
-	//add other servers here, comma separated
-];
-```
+Add your test points under Test Servers in the Settings tab of the admin panel. The main test and the stability test both use this list. For each server, enter:
+* A user friendly name
+* The URL of the folder with the backend files. Put http:// or https:// at the beginning; if the server supports both, start with // and it will be replaced automatically
+* Under "File names", the paths to `garbage.php`, `empty.php` and `getIP.php` or their replacements, if they differ
 
-Replace the demo servers with your test points. Each server in the list is an object containing:
-* `"name"`: user friendly name for this test point
-* `"server"`: URL to the server. If your server only supports HTTP or HTTPS, put http:// or https:// at the beginning, respectively; if it supports both, put // at the beginning and it will be replaced automatically
-* `"dlURL"`: path to the download test on this server (garbage.php or replacement)
-* `"ulURL"`: path to the upload test on this server (empty.php or replacement)
-* `"pingURL"`: path to the ping test on this server (empty.php or replacement)
-* `"getIpURL"`: path to getIP on this server (getIP.php or replacement)
-
-None of these parameters can be omitted.
+If you don't use the admin panel, the Docker image in frontend mode reads the list from `/servers.json` instead, see `doc_docker.md`.
 
 __Important__: You can't mix HTTP with HTTPS; if the frontend uses HTTP, you won't be able to connect to HTTPS backends, and viceversa.
 
 __Important__: For HTTPS, all your servers must have valid certificates or the browser will refuse to connect
-
-__Important__: Don't use my demo servers, they're slow!
-
-If your list of servers changes often, you might not want to have it hardcoded in the HTML file. LibreSpeed can load the server list from a JSON file. To do this, edit `index.html` and replace the list of servers with this:
-```js
-var SPEEDTEST_SERVERS="your URL here";
-```
-
-The URL doesn't need to be complete, it can just point to a file in the current directory. The URL should point to a JSON file with the same format used above:
-```js
-[
-    {
-        "name":...
-    },
-    ...
-]
-```
-
-__Important:__ The same origin policy applies to which URLs you can and cannot load with this method. If possible, it's best to just point it to a file on the current server.
 
 ##### Telemetry and results sharing
 Telemetry is stored on the frontend server. The setup procedure is the same as the single server version.
@@ -216,7 +134,7 @@ These are the servers that will actually be used to perform the test.
 
 Requirements:
 * Apache 2 (nginx and IIS also supported). A fast internet connection is required (possibly gigabit), and the web server must accept large POST requests (up to 20MB)
-* PHP 5.4 or newer
+* PHP 7.4 or newer
 * OpenSSL and its PHP module (this is usually installed automatically by most distros)
 
 To install a backend, simply copy all the files in the `backend` folder to your backend server.
@@ -231,20 +149,7 @@ IpInfo.io has kindly offered free access to their APIs for users of this project
 ## Making a custom front-end
 This section explains how to use speedtest.js in your webpages.
 
-The best way to learn is by looking at the provided examples.
-
-__Single server:__
-* `example-singleServer-basic.html`: The most basic configuration possible. Runs the test with the default settings when the page is loaded and displays the results with no fancy graphics.
-* `example-singleServer-pretty.html`: A more sophisticated example with a nicer layout and a start/stop button. __This is the best starting point for most users__
-* `example-singleServer-progressBar.html`: Same as `example-singleServer-pretty.html` but adds a progress indicator
-* `example-singleServer-customSettings.html`: Same as `example-singleServer-pretty.html` but configures the test so that it only performs download and upload tests, and with a fixed length instead of automatic
-* `example-singleServer-gauges.html`: The most sophisticated example, with the same functionality as `example-singleServer-pretty.html` but adds gauges. This is also a good starting point, but the gauges may slow down underpowered devices
-* `example-singleServer-chart.html`: Shows how to use the test with the Chart.js library
-* `example-singleServer-full.html`: The most complete example. Based on `example-singleServer-gauges.html`, also enables telemetry and results sharing
-
-__Multiple servers:__
-* `example-multipleServers-pretty.html`: Same as `example-singleServer-pretty.html` but with multiple test points. Server selection is fully automatic
-* `example-multipleServers-full.html`: Same as `example-singleServer-full.html` but with multiple test points. Server selection is automatic but the server can be changed afterwards by the user
+The best way to learn is by looking at `index.html`, which uses all the features described here. The small standalone examples of the original project are available in the [LibreSpeed repository](https://github.com/librespeed/speedtest).
 
 ### Initialization
 To use the speedtest in your page, first you need to load it:
@@ -685,8 +590,17 @@ Contains the implementation of ID obfuscation and deobfuscation.
 
 See the code for the implementation details, it's basically a bunch of bitwise operations.
 
-#### `stats.php`
-Simple UI to display and search test results. Not required to run the test.
+#### `json.php`
+Returns the result with the given `id` as JSON.
+
+#### `site.php` and `logo.php`
+Return the public site settings (title, language, colors, test servers, ...) and the logo set in the admin panel.
+
+#### `app_settings.php`
+Reads and stores the settings of the admin panel. Not accessible from the web.
+
+### `admin` folder
+The admin panel. Not required to run the test.
 
 ## Alternative backends
 If for some reason you can't or don't want to use PHP, the speedtest can run with other backends, or even no backend (with limited functionality).
