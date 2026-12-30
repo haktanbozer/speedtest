@@ -19,6 +19,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     exit;
 }
 
+// Upload test: the body counts towards the same limits as downloads. Pings have no body and skip this.
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    require_once __DIR__ . '/traffic_limit.php';
+    $counters = trafficCounters(getClientIp());
+    $wait = countTraffic($counters, 0);
+    if ($wait > 0) {
+        http_response_code(429);
+        header('Retry-After: ' . $wait);
+        header('Content-Length: 0');
+        exit;
+    }
+    countTraffic($counters, receivedBytes());
+}
+
 http_response_code(200);
 header('Connection: keep-alive');
 header('Content-Length: 0');

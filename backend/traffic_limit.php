@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/getIP_util.php';
 
 /**
- * Counts the data sent by garbage.php, per client and hour and for the whole site per day, and enforces the limits.
+ * Counts the data sent by garbage.php and received by empty.php, per client and hour and for the whole site per day, and enforces the limits.
  *
  * The counters are small files in the system's temporary folder, so that test backends work without a database and a
  * running download does not occupy a database connection. When that folder is not writable nothing is limited.
@@ -89,13 +89,34 @@ function addTraffic(string $file, int $bytes): int
     return $total;
 }
 
+/**
+ * Size of the request body. It is measured, because the Content-Length header can promise more than was sent.
+ */
+function receivedBytes(): int
+{
+    $files = 0;
+    array_walk_recursive($_FILES, static function ($value, $key) use (&$files): void {
+        $files += is_int($value) && $value > 4 ? $value : 0; // sizes; error codes are small numbers
+    });
+    $bytes = 0;
+    $input = fopen('php://input', 'rb');
+    while ($input !== false && !feof($input)) {
+        $part = fread($input, 262144);
+        if ($part === false || $part === '') {
+            break;
+        }
+        $bytes += strlen($part);
+    }
+    return $bytes + $files;
+}
+
 function dailyTrafficFile(string $dir): string
 {
     return $dir . '/day-' . gmdate('Ymd');
 }
 
 /**
- * Bytes sent today (UTC), or null when traffic cannot be counted on this server.
+ * Bytes transferred today (UTC), or null when traffic cannot be counted on this server.
  */
 function trafficToday(): ?int
 {

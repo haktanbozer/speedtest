@@ -22,7 +22,7 @@
   <link rel="alternate icon" href="favicon.ico" />
   <!-- ENV_CONFIG -->
   <script src="site.js?v=1"></script>
-  <script src="speedtest.js?v=2.4"></script>
+  <script src="speedtest.js?v=2.5"></script>
   <style>
     :root {
       --bg: #060a14;
@@ -1177,7 +1177,7 @@
         colJitter: "Jitter",
         toastCopied: "Panoya kopyalandı!",
         toastNoResult: "Kopyalanacak test sonucu henüz yok.",
-        toastLimited: "İndirme sınırı doldu. Lütfen daha sonra tekrar deneyin.",
+        toastLimited: "Trafik sınırı doldu. Lütfen daha sonra tekrar deneyin.",
         failText: "Hata",
         selectingServer: "En yakın sunucu seçiliyor...",
         noServers: "Uygun test sunucusu bulunamadı",
@@ -1249,7 +1249,7 @@
         colJitter: "Jitter",
         toastCopied: "Copied to clipboard!",
         toastNoResult: "Run a test first to copy results.",
-        toastLimited: "The download limit is reached. Please try again later.",
+        toastLimited: "The traffic limit is reached. Please try again later.",
         failText: "Fail",
         selectingServer: "Selecting best server...",
         noServers: "No reachable test servers available",
@@ -1666,7 +1666,7 @@
           resetMetricsUI();
         } else if (uiData) {
           saveTestToHistory(uiData);
-          if (uiData.dlLimited) showToast(t("toastLimited"));
+          if (uiData.trafficLimited) showToast(t("toastLimited"));
           if (uiData.testId) {
             I("shareArea").classList.add("visible");
           }

@@ -166,7 +166,24 @@ for ($i = 1; $i <= 11; $i++) {
 $sum = array_sum(array_column($sizes, 1));
 check($sizes[8][0] === 200 && $sizes[10][0] === 429 && $sum >= 1000000000 && $sum < 1010000000, 'a network is cut off after 1 GB: ' . $sum);
 check($download('8.8.30.' . random_int(1, 254))[0] === 200, 'other clients can still download');
-check(preg_match('/(?:Bugün gönderilen|Sent today): [1-9]/', request('/admin/?tab=settings')[1]) === 1, 'the panel shows the traffic of the day');
+check(preg_match('/(?:Bugünkü trafik|Traffic today): [1-9]/', request('/admin/?tab=settings')[1]) === 1, 'the panel shows the traffic of the day');
+
+$upload = static function (string $ip, string $body, array $headers = []) use ($baseUrl): int {
+    $ch = curl_init($baseUrl . '/backend/empty.php');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_POSTFIELDS => $body,
+        CURLOPT_HTTPHEADER => array_merge(['X-Forwarded-For: ' . $ip, 'Content-Type:', 'Expect:'], $headers)]);
+    curl_exec($ch);
+    return (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+};
+check($upload($net . '::1', 'x') === 429 && request('/backend/empty.php')[0] === 200, 'uploads share the limit, pings are never refused');
+$other = '2a00:1450:' . dechex(random_int(1, 65535)) . ':' . dechex(random_int(1, 65535)) . '::1';
+$body = str_repeat('x', 7000000); // below the default post_max_size
+$codes = [];
+for ($i = 0; $i < 144; $i++) {
+    $codes[] = $upload($other, $body);
+}
+check(array_unique(array_slice($codes, 0, 143)) === [200] && $codes[143] === 429, 'uploads are refused after exactly 1 GB');
+check($download($other)[0] === 429, 'downloads are refused as well then');
 request('/admin/?tab=settings', ['traffic_ip_gb' => '0', 'traffic_daily_gb' => '1'] + $valid);
 check($download('8.8.31.1')[0] === 429 && $download('10.0.0.5')[0] === 429, 'the daily limit applies to everyone');
 request('/admin/?tab=settings', ['traffic_ip_gb' => '20', 'traffic_daily_gb' => '0'] + $valid);

@@ -94,7 +94,7 @@ try {
   const limited = await open(single, "tr-TR");
   await limited.click("#startStopBtn");
   await limited.waitForSelector("#toast.show", { timeout: 60000 });
-  check((await text(limited, "toast")).startsWith("İndirme sınırı doldu"), "a reached traffic limit is explained");
+  check((await text(limited, "toast")).startsWith("Trafik sınırı doldu"), "a reached traffic limit is explained");
 
   const retry = await open(multi, "tr-TR");
   await retry.waitForFunction(() => document.getElementById("startStopBtn").textContent.trim() === "Tekrar Dene");
