@@ -189,12 +189,19 @@ self.addEventListener("message", function (e) {
             settings.xhr_dlMultistream = 5;
           }
         }
+        // Safari, and every browser on iPhones, gets stuck for seconds while it collects large responses. The
+        // measurement stops meanwhile and fast connections look slow.
+        if (/AppleWebKit/i.test(ua) && !/Chrome|Chromium/i.test(ua)) {
+          if (typeof s.garbagePhp_chunkSize === "undefined") {
+            settings.garbagePhp_chunkSize = 10;
+          }
+        }
         if (/Android|iPhone|iPad|iPod/i.test(ua)) {
           if (typeof s.xhr_ul_blob_megabytes === "undefined") {
             settings.xhr_ul_blob_megabytes = 4;
           }
           // Every stream keeps its chunk in memory, which phones have little of
-          if (typeof s.garbagePhp_chunkSize === "undefined") {
+          if (typeof s.garbagePhp_chunkSize === "undefined" && settings.garbagePhp_chunkSize > 25) {
             settings.garbagePhp_chunkSize = 25;
           }
         }

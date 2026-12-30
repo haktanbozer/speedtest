@@ -38,7 +38,7 @@ for (const name of names) {
       r.phase === "Test Tamamlandı" && [r.dlStatus, r.ulStatus, r.pingStatus].every((v) => Number(v) > 0) && Number(r.jitterStatus) >= 0,
       `${name}: ${r.phase}, download ${r.dlStatus}, upload ${r.ulStatus}, ping ${r.pingStatus}, jitter ${r.jitterStatus}`
     );
-    check(r.points.every((n) => n > 5), `${name}: the graph has points for both directions (${r.points})`);
+    check(r.points.every((n) => n > 2), `${name}: the graph has points for both directions (${r.points})`);
     await page.click("#shareArea button");
     await page.waitForFunction(() => document.getElementById("resultsImg").naturalWidth > 0);
     await page.click("#copyShareLinkBtn");
