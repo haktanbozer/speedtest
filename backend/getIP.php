@@ -4,7 +4,8 @@ declare(strict_types=1);
 error_reporting(0);
 
 define('API_KEY_FILE', __DIR__ . '/getIP_ipInfo_apikey.php');
-define('SERVER_LOCATION_CACHE_FILE', rtrim(sys_get_temp_dir(), '/\\') . '/speedtest_server_loc.json');
+const LOOKUP_TTL = 86400;
+const FAILED_LOOKUP_TTL = 300;
 
 require_once __DIR__ . '/getIP_util.php';
 
@@ -67,26 +68,57 @@ function getIpInfoTokenString(): string
 
 function fetchJsonWithTimeout(string $url, float $timeoutSeconds = 2.5): ?array
 {
-    $ctx = stream_context_create([
-        'http' => [
-            'method' => 'GET',
-            'timeout' => $timeoutSeconds,
-            'ignore_errors' => true,
-            'header' => "Accept: application/json\r\nUser-Agent: LibreSpeed-Modern/2.0\r\n",
-        ],
-        'ssl' => [
-            'verify_peer' => true,
-            'verify_peer_name' => true,
-        ],
-    ]);
-
-    $json = @file_get_contents($url, false, $ctx);
-    if (!is_string($json) || $json === '') {
-        return null;
+    // Many hosts turn off allow_url_fopen, so curl comes first
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT_MS => (int) ($timeoutSeconds * 1000),
+            CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            CURLOPT_USERAGENT => 'LibreSpeed-Modern/2.0',
+        ]);
+        $json = curl_exec($ch);
+    } else {
+        $json = @file_get_contents($url, false, stream_context_create([
+            'http' => [
+                'timeout' => $timeoutSeconds,
+                'ignore_errors' => true,
+                'header' => "Accept: application/json\r\nUser-Agent: LibreSpeed-Modern/2.0\r\n",
+            ],
+        ]));
     }
-
-    $data = json_decode($json, true);
+    $data = is_string($json) ? json_decode($json, true) : null;
     return is_array($data) ? $data : null;
+}
+
+/**
+ * Asks ipinfo.io at most once a day for the same subject, because the free quota is limited and anybody can call this
+ * script. Failures are remembered for a few minutes. $isUseful tells a real answer from an error message.
+ */
+function cachedLookup(string $subject, string $url, callable $isUseful): ?array
+{
+    $dir = privateTempDir('lookup');
+    $file = $dir === null ? null : $dir . '/' . hash('sha256', $subject);
+    if ($file !== null) {
+        $age = time() - (int) @filemtime($file);
+        $cached = $age < LOOKUP_TTL ? json_decode((string) @file_get_contents($file), true) : null;
+        if (is_array($cached) && ($cached !== [] || $age < FAILED_LOOKUP_TTL)) {
+            return $cached === [] ? null : $cached;
+        }
+    }
+    $data = fetchJsonWithTimeout($url);
+    if ($data !== null && !$isUseful($data)) {
+        $data = null;
+    }
+    // The cache holds no address, only what is known about it
+    unset($data['ip'], $data['hostname']);
+    if ($file !== null) {
+        @file_put_contents($file, json_encode($data ?? []), LOCK_EX);
+        if (random_int(1, 50) === 1) {
+            deleteOldFiles($dir, LOOKUP_TTL);
+        }
+    }
+    return $data;
 }
 
 function isValidCoordinatePair(string $loc): bool
@@ -100,7 +132,13 @@ function getIspInfo(string $ip): ?array
         return null;
     }
 
-    return fetchJsonWithTimeout('https://ipinfo.io/' . rawurlencode($ip) . '/json' . getIpInfoTokenString());
+    // One IPv6 customer has at least a /64 network
+    $packed = (string) inet_pton($ip);
+    $subject = strlen($packed) === 16 ? bin2hex(substr($packed, 0, 8)) : $ip;
+    $info = cachedLookup($subject, 'https://ipinfo.io/' . rawurlencode($ip) . '/json' . getIpInfoTokenString(), static function (array $d): bool {
+        return isset($d['org']) || isset($d['loc']);
+    });
+    return $info === null ? null : ['ip' => $ip] + $info;
 }
 
 function getIsp(?array $rawIspInfo, string $lang = 'tr'): string
@@ -119,39 +157,9 @@ function getIsp(?array $rawIspInfo, string $lang = 'tr'): string
 
 function getServerLocation(): ?string
 {
-    if (is_readable(SERVER_LOCATION_CACHE_FILE)) {
-        $rawCache = @file_get_contents(SERVER_LOCATION_CACHE_FILE);
-        if (is_string($rawCache)) {
-            $cached = json_decode($rawCache, true);
-            if (
-                is_array($cached)
-                && isset($cached['loc'], $cached['ts'])
-                && is_string($cached['loc'])
-                && isValidCoordinatePair($cached['loc'])
-                && (time() - (int) $cached['ts']) < 86400
-            ) {
-                return $cached['loc'];
-            }
-        }
-    }
-
-    $details = fetchJsonWithTimeout('https://ipinfo.io/json' . getIpInfoTokenString());
-    if (
-        !is_array($details)
-        || !isset($details['loc'])
-        || !is_string($details['loc'])
-        || !isValidCoordinatePair($details['loc'])
-    ) {
-        return null;
-    }
-
-    @file_put_contents(
-        SERVER_LOCATION_CACHE_FILE,
-        json_encode(['loc' => $details['loc'], 'ts' => time()]),
-        LOCK_EX
-    );
-
-    return $details['loc'];
+    $isUseful = static fn (array $d): bool => isset($d['loc']) && is_string($d['loc']) && isValidCoordinatePair($d['loc']);
+    $details = cachedLookup('server', 'https://ipinfo.io/json' . getIpInfoTokenString(), $isUseful);
+    return $details === null ? null : $details['loc'];
 }
 
 function distanceKm(float $latFrom, float $lonFrom, float $latTo, float $lonTo): float

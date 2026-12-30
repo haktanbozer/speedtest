@@ -243,6 +243,11 @@ jobs:
           curl -fsS http://127.0.0.1:8088/admin/ | grep -i "Yönetim Paneli"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/results/stats.php)" = "404"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/install.php)" = "404"
+          # Backups that end up in the web root must not be downloadable
+          docker exec st-standalone sh -c 'touch /var/www/html/yedek.zip /var/www/html/site.sql'
+          for f in yedek.zip site.sql .htaccess results/telemetry_settings.php results/app_settings.php; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8088/$f)" = "403"
+          done
           curl -fsS http://127.0.0.1:8088/results/site.php | grep '"available":true'
           curl -sSI http://127.0.0.1:8088/admin/ | grep -i "X-Robots-Tag: noindex"
           curl -fsS "http://127.0.0.1:8088/backend/getIP.php?lang=tr" | grep "processedString"

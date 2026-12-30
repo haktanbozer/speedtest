@@ -22,8 +22,8 @@
   <link rel="alternate icon" href="favicon.ico" />
   <!-- ENV_CONFIG -->
   <script src="site.js?v=2"></script>
-  <script src="speedtest.js?v=2.5"></script>
-  <script src="theme.js?v=1"></script>
+  <script src="speedtest.js?v=2.6"></script>
+  <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="site.css?v=1" />
   <style>
     .test{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 48px;align-items:end;padding:18px 0 22px}
@@ -73,6 +73,8 @@
         </div>
       </div>
     </header>
+
+    <noscript><p>Hız testi için JavaScript gereklidir. / This speed test needs JavaScript.</p></noscript>
 
     <main>
       <section class="test">
@@ -389,7 +391,7 @@
 
     // A saved choice wins; otherwise Turkish, or English when the browser lists no Turkish at all
     function detectLanguage() {
-      const saved = localStorage.getItem(STORAGE_KEYS.lang);
+      const saved = STORE.get(STORAGE_KEYS.lang);
       if (saved === "tr" || saved === "en") return saved;
       if (SITE.lang()) return SITE.lang();
       const preferred = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "tr"];
@@ -398,9 +400,9 @@
 
     let currentLang = detectLanguage();
     let currentTheme = document.documentElement.getAttribute("data-theme");
-    let currentUnit = localStorage.getItem(STORAGE_KEYS.unit) === "MB/s" ? "MB/s" : "Mbps";
+    let currentUnit = STORE.get(STORAGE_KEYS.unit) === "MB/s" ? "MB/s" : "Mbps";
     let streamMode = "multi";
-    let ipMasked = localStorage.getItem(STORAGE_KEYS.maskIp) === "1";
+    let ipMasked = STORE.get(STORAGE_KEYS.maskIp) === "1";
 
     let speedtest = new Speedtest();
     let remoteSettings = {};
@@ -547,7 +549,7 @@
       SITE.applyLook();
       applyPrivacyDetails();
       setLanguage(detectLanguage(), false);
-      updateVisuals(true);
+      updateVisuals();
       const servers = SITE.get("servers");
       // A test started in the meantime keeps running against this server
       if (Array.isArray(servers) && servers.length > 0 && speedtest.getState() < 3) availableServers = servers;
@@ -586,7 +588,7 @@
 
     function setLanguage(lang, remember) {
       currentLang = lang === "en" ? "en" : "tr";
-      if (remember !== false) localStorage.setItem(STORAGE_KEYS.lang, currentLang);
+      if (remember !== false) STORE.set(STORAGE_KEYS.lang, currentLang);
       document.documentElement.lang = currentLang;
       setPressed("langTr", currentLang === "tr");
       setPressed("langEn", currentLang === "en");
@@ -595,21 +597,21 @@
 
     function toggleTheme() {
       currentTheme = currentTheme === "dark" ? "light" : "dark";
-      localStorage.setItem(STORAGE_KEYS.theme, currentTheme);
+      STORE.set(STORAGE_KEYS.theme, currentTheme);
       document.documentElement.setAttribute("data-theme", currentTheme);
       I("themeBtn").textContent = currentTheme === "dark" ? t("themeLight") : t("themeDark");
-      updateVisuals(true);
+      updateVisuals();
     }
 
     function setUnit(unit) {
       currentUnit = unit === "MB/s" ? "MB/s" : "Mbps";
-      localStorage.setItem(STORAGE_KEYS.unit, currentUnit);
+      STORE.set(STORAGE_KEYS.unit, currentUnit);
       setPressed("unitMbps", currentUnit === "Mbps");
       setPressed("unitMBs", currentUnit === "MB/s");
       document.querySelectorAll(".speed-unit-lbl").forEach(function (n) {
         n.textContent = currentUnit;
       });
-      updateVisuals(true);
+      updateVisuals();
       renderHistory();
     }
 
@@ -622,7 +624,7 @@
 
     function toggleIpMask() {
       ipMasked = !ipMasked;
-      localStorage.setItem(STORAGE_KEYS.maskIp, ipMasked ? "1" : "0");
+      STORE.set(STORAGE_KEYS.maskIp, ipMasked ? "1" : "0");
       I("ipText").classList.toggle("masked", ipMasked);
       I("maskIpBtn").textContent = ipMasked ? t("showIp") : t("hideIp");
     }
@@ -674,7 +676,7 @@
         I("ipText").textContent = t("ipWaiting");
       }
       updateButtonAndPhase();
-      updateVisuals(true);
+      updateVisuals();
       renderHistory();
     }
 
@@ -759,6 +761,7 @@
         if (data.testState === 1) peakDlMbps = recordSample(dlSamples, data.dlProgress, data.dlStatus, peakDlMbps);
         else if (data.testState === 3) peakUlMbps = recordSample(ulSamples, data.ulProgress, data.ulStatus, peakUlMbps);
         updateButtonAndPhase();
+        updateVisuals();
       };
 
       speedtest.onend = function (aborted) {
@@ -775,7 +778,7 @@
           }
         }
         updateButtonAndPhase();
-        updateVisuals(true);
+        updateVisuals();
         renderHistory();
       };
 
@@ -909,10 +912,7 @@
       }
     }
 
-    function updateVisuals(forced) {
-      const running = speedtest.getState() === 3;
-      if (!forced && !running) return;
-
+    function updateVisuals() {
       if (!uiData) {
         drawTrace();
         return;
@@ -964,7 +964,7 @@
       if (!data || countFailedMeasurements(data) > 0) return;
       let list = [];
       try {
-        list = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
+        list = JSON.parse(STORE.get(STORAGE_KEYS.history) || "[]");
         if (!Array.isArray(list)) list = [];
       } catch (e) {
         list = [];
@@ -979,12 +979,12 @@
       });
       list = list.slice(0, 10);
       try {
-        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(list));
+        STORE.set(STORAGE_KEYS.history, JSON.stringify(list));
       } catch (e) {}
     }
 
     function clearHistory() {
-      localStorage.removeItem(STORAGE_KEYS.history);
+      STORE.remove(STORAGE_KEYS.history);
       renderHistory();
     }
 
@@ -993,7 +993,7 @@
       container.textContent = "";
       let list = [];
       try {
-        list = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
+        list = JSON.parse(STORE.get(STORAGE_KEYS.history) || "[]");
       } catch (e) {
         list = [];
       }
@@ -1060,6 +1060,8 @@
 
     function showToast(msg) {
       const toast = I("toast");
+      // Everything outside an open dialog is covered by its backdrop
+      (document.querySelector("dialog[open]") || document.body).appendChild(toast);
       toast.textContent = msg;
       toast.classList.add("show");
       clearTimeout(showToast._timer);
@@ -1075,10 +1077,10 @@
         ta.setAttribute("readonly", "");
         ta.style.position = "fixed";
         ta.style.opacity = "0";
-        document.body.appendChild(ta);
+        (document.querySelector("dialog[open]") || document.body).appendChild(ta);
         ta.select();
         const ok = document.execCommand("copy");
-        document.body.removeChild(ta);
+        ta.remove();
         if (ok) showToast(t("toastCopied"));
       } catch (e) {}
     }
@@ -1116,13 +1118,8 @@
       copyTextSafe(summary);
     }
 
-    function animationLoop() {
-      requestAnimationFrame(animationLoop);
-      updateVisuals(false);
-    }
-
     window.addEventListener("resize", function () {
-      updateVisuals(true);
+      updateVisuals();
     });
 
     (function init() {
@@ -1135,7 +1132,6 @@
       setStreamMode(streamMode);
       loadSettingsJsonIfPresent();
       loadSiteSettings();
-      animationLoop();
     })();
   </script>
 </body>

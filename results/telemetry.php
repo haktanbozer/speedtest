@@ -31,7 +31,8 @@ function sanitizeBoundedString($val, int $maxBytes): string
     if (!is_string($val)) {
         return '';
     }
-    return mb_strcut($val, 0, $maxBytes, 'UTF-8');
+    // Databases refuse rows with invalid UTF-8 or NUL characters
+    return mb_strcut(str_replace("\0", '', mb_scrub($val, 'UTF-8')), 0, $maxBytes, 'UTF-8');
 }
 
 function sanitizeMetric($val): string

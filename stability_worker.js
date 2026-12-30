@@ -9,6 +9,8 @@ let avgPing = 0;
 let minPing = -1;
 let maxPing = 0;
 let jitter = 0;
+let jitterSum = 0;
+let jitterCount = 0;
 let packetLoss = 0;
 let elapsed = 0;
 let progress = 0;
@@ -145,12 +147,10 @@ function recordPing(instspd) {
   if (instspd > maxPing) maxPing = instspd;
 
   if (okCount > 1 && prevInstspd > 0) {
-    const instjitter = Math.abs(instspd - prevInstspd);
-    if (okCount === 2) {
-      jitter = instjitter;
-    } else {
-      jitter = instjitter > jitter ? jitter * 0.3 + instjitter * 0.7 : jitter * 0.8 + instjitter * 0.2;
-    }
+    // Mean difference between consecutive pings, the same measure as in the speed test
+    jitterSum += Math.abs(instspd - prevInstspd);
+    jitterCount++;
+    jitter = jitterSum / jitterCount;
   }
   prevInstspd = instspd;
 

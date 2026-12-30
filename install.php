@@ -271,7 +271,7 @@ header('Content-Type: text/html; charset=utf-8');
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>Kurulum | Hız Testi</title>
 <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
-<script src="theme.js?v=1"></script>
+<script src="theme.js?v=2"></script>
 <link rel="stylesheet" href="site.css?v=1">
 <style>
 main{max-width:600px;margin:0 auto;padding:20px 20px 48px}

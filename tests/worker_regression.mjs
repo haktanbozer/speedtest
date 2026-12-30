@@ -18,6 +18,7 @@ const server = http.createServer((req, res) => {
   }
   hits[pathname] = (hits[pathname] || 0) + 1;
   if (pathname === "/slows-down") return setTimeout(() => res.end(), hits[pathname] > FAST_PINGS ? 150 : 5);
+  if (pathname === "/one-spike") return setTimeout(() => res.end(), hits[pathname] === 30 ? 120 : 10);
   if (pathname === "/recovers" && hits[pathname] > 3 && hits[pathname] <= 6) return req.socket.destroy();
   if (pathname === "/error") {
     res.statusCode = 500;
@@ -72,7 +73,7 @@ function check(ok, message) {
 
 try {
   const short = { time_dl_max: 2, time_ul_max: 2, time_dlGraceTime: 0.5, time_ulGraceTime: 0.5 };
-  const [slow, dead, recovered, errorStability, errorSpeed] = await Promise.all([
+  const [slow, dead, recovered, errorStability, errorSpeed, spike] = await Promise.all([
     runWorker("stability_worker.js", { url_ping: "/slows-down", duration: 10, ping_interval: 5 }, 15000),
     runWorker(
       "speedtest_worker.js",
@@ -81,7 +82,8 @@ try {
     ),
     runWorker("speedtest_worker.js", { test_order: "P", url_ping: "/recovers" }, 15000),
     runWorker("stability_worker.js", { url_ping: "/error", duration: 2 }, 6000),
-    runWorker("speedtest_worker.js", { ...short, test_order: "P_D_U", url_ping: "/error", url_dl: "/error", url_ul: "/error" }, 20000)
+    runWorker("speedtest_worker.js", { ...short, test_order: "P_D_U", url_ping: "/error", url_dl: "/error", url_ul: "/error" }, 20000),
+    runWorker("speedtest_worker.js", { test_order: "P", url_ping: "/one-spike" }, 15000)
   ]);
 
   const late = slow.samples.slice(FAST_PINGS + 5).map((s) => s.ping);
@@ -97,6 +99,7 @@ try {
   );
 
   check(recovered.data.testState === 4 && Number(recovered.data.pingStatus) > 0, `ping survives a short outage (${recovered.data.pingStatus} ms)`);
+  check(hits["/one-spike"] === 30 && Number(spike.data.jitterStatus) < 15, `a single late ping does not dominate the jitter (${spike.data.jitterStatus} ms)`);
   check(errorStability.data.packetLoss === 100, `HTTP 500 counts as loss in the stability test (${errorStability.data.packetLoss}%)`);
   check(
     [errorSpeed.data.pingStatus, errorSpeed.data.dlStatus, errorSpeed.data.ulStatus].every((v) => v === "Fail"),

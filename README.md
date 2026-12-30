@@ -92,6 +92,7 @@ docker run -d -p 8080:80 -v speedtest-data:/database -e TELEMETRY=true -e ADMIN_
 
 * **Ayarlar sekmesi:** saat dilimi, site başlığı, varsayılan dil, gizlilik e-postası, logo, vurgu rengi, IP gizleme, saatlik kayıt sınırı, trafik sınırları, eski kayıtları otomatik silme ve test sunucuları.
 * **Trafik sınırları:** Bir IP'nin saatlik trafiği (varsayılan 20 GB) ve sitenin günlük toplamı (varsayılan sınırsız) GB olarak ayarlanır. İndirme ve yükleme birlikte sayılır. Cloudflare veya genel IP'li bir proxy kullanıyorsanız ziyaretçi IP'sinin doğru algılanması için Yönetim Paneli bölümündeki proxy ayarlarını yapın, yoksa ziyaretçiler aynı sınırı paylaşır.
+* **İSS bilgisi** `ipinfo.io` servisinden alınır ve IP başına bir gün saklanır, böylece ücretsiz sorgu hakkı boşa harcanmaz.
 * **Sonuç bağlantıları** imzalıdır; numara denenerek başkasının sonucu bulunamaz. Bu özellikten önceki numaralı bağlantılar kapalıdır, isterseniz Ayarlar sekmesinden açabilirsiniz.
 * **Otomatik silme** ayrı bir zamanlanmış görev gerektirmez; site kullanıldıkça günde bir kez çalışır. Bu sırada yeni test kaydedilmez veya panele girilmezse silme bir sonrakine kalır.
 * **Öncelik:** ortam değişkeni → panel → `telemetry_settings.php`. Ortam değişkeniyle belirlenen ayar panelde kilitli görünür.
@@ -114,7 +115,7 @@ Site WhatsApp veya sosyal medyada paylaşıldığında panelde belirlediğiniz b
 
 ```nginx
 index index.php index.html;
-location ~ /(\.user\.ini|\.ht.*|[^/]*\.(sql|sqlite|db)(-wal|-shm|-journal)?|telemetry_settings(\.local.*)?\.php|setup_key\.php|app_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_(db|backup)\.php)$ { deny all; }
+location ~ /(\.user\.ini|\.ht.*|[^/]*\.(sql|sqlite|db)(-wal|-shm|-journal)?|[^/]*\.(zip|rar|7z|tar|gz|tgz|bak|old|orig|log|md|ndjson)|telemetry_settings(\.local.*)?\.php|setup_key\.php|app_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_(db|backup)\.php)$ { deny all; }
 location ~ ^/(\.git|\.github|\.devcontainer|docker|docs|tests)(/|$) { deny all; }
 client_max_body_size 128m;
 ```

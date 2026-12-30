@@ -19,7 +19,7 @@
   <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
   <link rel="alternate icon" href="favicon.ico" />
   <script src="site.js?v=2"></script>
-  <script src="theme.js?v=1"></script>
+  <script src="theme.js?v=2"></script>
   <link rel="stylesheet" href="site.css?v=1" />
   <style>
     .config-toolbar{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:18px 0 26px}
@@ -55,6 +55,8 @@
         </div>
       </div>
     </header>
+
+    <noscript><p>Bu test için JavaScript gereklidir. / This test needs JavaScript.</p></noscript>
 
     <main>
       <section class="config-toolbar">
@@ -223,7 +225,7 @@
 
     // A saved choice wins; otherwise Turkish, or English when the browser lists no Turkish at all
     function detectLanguage() {
-      const saved = localStorage.getItem(STORAGE_KEYS.lang);
+      const saved = STORE.get(STORAGE_KEYS.lang);
       if (saved === "tr" || saved === "en") return saved;
       if (SITE.lang()) return SITE.lang();
       const preferred = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "tr"];
@@ -265,7 +267,7 @@
 
     function setLanguage(lang, remember) {
       currentLang = lang === "en" ? "en" : "tr";
-      if (remember !== false) localStorage.setItem(STORAGE_KEYS.lang, currentLang);
+      if (remember !== false) STORE.set(STORAGE_KEYS.lang, currentLang);
       document.documentElement.lang = currentLang;
       setPressed("langTr", currentLang === "tr");
       setPressed("langEn", currentLang === "en");
@@ -274,7 +276,7 @@
 
     function toggleTheme() {
       currentTheme = currentTheme === "dark" ? "light" : "dark";
-      localStorage.setItem(STORAGE_KEYS.theme, currentTheme);
+      STORE.set(STORAGE_KEYS.theme, currentTheme);
       document.documentElement.setAttribute("data-theme", currentTheme);
       I("themeBtn").textContent = currentTheme === "dark" ? t("themeLight") : t("themeDark");
       drawChart();
@@ -440,6 +442,7 @@
     }
 
     function startTest() {
+      if (alertThresholdMs > 0) prepareSound();
       allPingData = [];
       latestData = null;
       resetMetricsUI();
@@ -461,7 +464,7 @@
         workerSettings.url_ping = joinServerUrl(selectedServer.server, selectedServer.pingURL);
       }
 
-      const currentWorker = new Worker("stability_worker.js?v=2.2");
+      const currentWorker = new Worker("stability_worker.js?v=2.3");
       worker = currentWorker;
       worker.onmessage = function (e) {
         if (worker !== currentWorker) return;
@@ -480,6 +483,8 @@
         if (alertThresholdMs > 0 && data.currentPing > alertThresholdMs) {
           playBeep();
         }
+        updateUI();
+        drawChart();
         if (data.testState >= 4) {
           stopTest();
         }
@@ -746,7 +751,16 @@
       }
     }
 
+    // Browsers only allow sound that was prepared by a click or tap
+    function prepareSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.resume();
+      } catch (e) {}
+    }
+
     function updateThreshold(val) {
+      prepareSound();
       alertThresholdMs = parseInt(val, 10) || 0;
       I("thresholdValue").textContent = alertThresholdMs > 0 ? alertThresholdMs + " ms" : t("off");
     }
@@ -756,7 +770,6 @@
       if (now - lastBeepTime < 1000) return;
       lastBeepTime = now;
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.frequency.value = 820;
@@ -787,21 +800,12 @@
       URL.revokeObjectURL(url);
     }
 
-    function frame() {
-      requestAnimationFrame(frame);
-      if (running) {
-        updateUI();
-        drawChart();
-      }
-    }
-
     window.addEventListener("resize", drawChart);
 
     (function init() {
       SITE.applyLook();
       setLanguage(currentLang, false);
       discoverServers();
-      frame();
     })();
   </script>
 </body>

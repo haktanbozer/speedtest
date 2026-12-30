@@ -90,6 +90,18 @@ try {
   check((await tr.locator("#historyContainer tbody tr").count()) === 0, "incomplete results are not added to the history");
   check(external.length === 0, `the page contacts no third party (${external[0] || "none"})`);
 
+  const blocked = await (await browser.newContext({ locale: "tr-TR" })).newPage();
+  await blocked.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } }));
+  const blockedErrors = [];
+  blocked.on("pageerror", (e) => blockedErrors.push(String(e)));
+  await blocked.goto(url(single));
+  await blocked.click("#startStopBtn");
+  await blocked.waitForFunction(() => speedtest.getState() === 4, null, { timeout: 60000 });
+  await blocked.goto(url(single) + "stability.html");
+  await blocked.click("#startBtn:not([disabled])");
+  await blocked.waitForFunction(() => document.getElementById("statAvg").textContent !== "—");
+  check(blockedErrors.length === 0, `both tests work when site data is blocked (${blockedErrors[0] || "no errors"})`);
+
   trafficLimit = true;
   const limited = await open(single, "tr-TR");
   await limited.click("#startStopBtn");

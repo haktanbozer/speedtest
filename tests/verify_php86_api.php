@@ -344,6 +344,21 @@ $codes = parallelLogins(24, 'burst', static fn (int $i): string => '8.8.11.1');
 $tried = (int) $pdoTest->query("SELECT COUNT(*) FROM speedtest_login_attempts WHERE ip_address = '8.8.11.1'")->fetchColumn();
 assertCond($tried === 5 && !isset($codes[500]), "a parallel burst from one IP gets only 5 password checks: {$tried} " . json_encode($codes));
 
+// Broken text must neither be lost nor cause an error page
+$rBroken = httpRequest('POST', '/results/telemetry.php', ['User-Agent: Bad' . "\xFF\xC3", 'X-Forwarded-For: 8.8.21.1'], http_build_query(['dl' => '1', 'ul' => '1', 'ispinfo' => "a\0b\xFFc"]));
+assertCond($rBroken['status'] === 200, 'a result with invalid UTF-8 is stored');
+assertCond(loginPost("adm\xFFin\0", 'wrong', $preCookie, $preCsrf, '8.8.21.2')['status'] === 200, 'a login name with invalid UTF-8 is just a wrong login');
+
+// ISP lookups are answered from the cache, so that they cannot use up the ipinfo.io quota
+$lookupDir = sys_get_temp_dir() . '/speedtest_lookup_' . substr(hash('sha256', realpath(__DIR__ . '/../backend')), 0, 16);
+if (!is_dir($lookupDir)) {
+    mkdir($lookupDir, 0700);
+}
+file_put_contents($lookupDir . '/' . hash('sha256', '8.8.22.1'), '{"org":"AS64500 Cached ISP","country":"TR","loc":"41.0,29.0"}');
+file_put_contents($lookupDir . '/' . hash('sha256', 'server'), '{"loc":"39.9,32.8"}');
+$cachedIp = json_decode(httpRequest('GET', '/backend/getIP.php?isp=true&distance=km&lang=tr', ['X-Forwarded-For: 8.8.22.1'])['body'], true);
+assertCond(preg_match('/^8\.8\.22\.1 - Cached ISP, TR \(3[2-6]0 km\)$/', $cachedIp['processedString'] ?? '') === 1 && ($cachedIp['rawIspInfo']['ip'] ?? '') === '8.8.22.1', 'ISP and distance come from the cache: ' . ($cachedIp['processedString'] ?? ''));
+
 // Login attempts contain IP addresses and are removed after 30 days without anyone pressing a button
 $pdoTest->exec("INSERT INTO speedtest_login_attempts (ip_address, username, success, attempted_at) VALUES ('192.0.2.77', 'old', 0, " . (time() - 31 * 86400) . ')');
 $pdoTest->exec("DELETE FROM speedtest_settings WHERE setting_key = 'retention_last_run'");

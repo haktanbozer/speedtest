@@ -73,6 +73,7 @@ $TX = [
         'csrf_fail' => 'Güvenlik anahtarı doğrulanamadı. Sayfayı yenileyip tekrar deneyin.',
         'not_seeded' => 'Yönetici hesabı henüz tanımlı değil. Sunucuda ADMIN_PASSWORD ortam değişkenini veya results/telemetry_settings.php içindeki $admin_initial_password_hash değerini ayarlayıp sayfayı yenileyin.',
         'db_error' => 'Veritabanına bağlanılamadı. results/telemetry_settings.php ayarlarını ve PDO eklentisini kontrol edin.',
+        'unexpected' => 'Beklenmeyen bir hata oluştu, işlem tamamlanmadı. Sayfayı yenileyip tekrar deneyin.',
         'tab_overview' => 'Genel Bakış', 'tab_tests' => 'Test Kayıtları', 'tab_security' => 'Güvenlik & Hesap', 'tab_system' => 'Sistem & Bakım',
         'k_total' => 'Toplam Test', 'k_24h' => 'Son 24 Saat', 'k_7d' => 'Son 7 Gün', 'k_dl' => 'Ort. İndirme', 'k_ul' => 'Ort. Yükleme', 'k_ping' => 'Ort. Ping', 'k_jit' => 'Ort. Jitter',
         'max' => 'En yüksek', 'chart' => 'Son 14 Gün Test Trafiği', 'chart_note' => 'Son 5000 kayıt üzerinden hesaplanır. Çizgiler sağdaki Mbps ölçeğine göredir.', 'leg_count' => 'Test sayısı', 'tz_note' => 'Saat dilimi: %s', 'top_isps' => 'En Çok Test Yapan İSS\'ler', 'latest' => 'Son Testler', 'no_data' => 'Henüz veri yok.',
@@ -158,6 +159,7 @@ $TX = [
         'csrf_fail' => 'Security token could not be verified. Reload the page and try again.',
         'not_seeded' => 'No admin account is configured yet. Set the ADMIN_PASSWORD environment variable or $admin_initial_password_hash in results/telemetry_settings.php, then reload this page.',
         'db_error' => 'Could not connect to the database. Check results/telemetry_settings.php and the PDO extension.',
+        'unexpected' => 'Something went wrong and the action was not completed. Reload the page and try again.',
         'tab_overview' => 'Overview', 'tab_tests' => 'Test Records', 'tab_security' => 'Security & Account', 'tab_system' => 'System & Maintenance',
         'k_total' => 'Total Tests', 'k_24h' => 'Last 24 Hours', 'k_7d' => 'Last 7 Days', 'k_dl' => 'Avg. Download', 'k_ul' => 'Avg. Upload', 'k_ping' => 'Avg. Ping', 'k_jit' => 'Avg. Jitter',
         'max' => 'Peak', 'chart' => 'Test Traffic, Last 14 Days', 'chart_note' => 'Calculated from the latest 5000 records. Lines use the Mbps scale on the right.', 'leg_count' => 'Number of tests', 'tz_note' => 'Time zone: %s', 'top_isps' => 'Top ISPs by Tests', 'latest' => 'Latest Tests', 'no_data' => 'No data yet.',
@@ -299,6 +301,13 @@ function serverFields(array $server): string
 
 $jsData = ['daily' => [], 'rows' => new stdClass(), 'lang' => $lang];
 sendAdminHeaders();
+set_exception_handler(static function (Throwable $e): void {
+    error_log('Speedtest admin: ' . $e->getMessage());
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    echo '<p role="alert">' . e(t('unexpected')) . '</p>';
+});
 $secure = isHttpsRequest();
 $ip = getClientIp();
 $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
@@ -876,7 +885,7 @@ function renderShell(bool $authed, ?array $sess, callable $body): void
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title><?= e(t('title') . ' | ' . (appSetting('site_title') ?: 'Speedtest')) ?></title>
 <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
-<script src="../theme.js?v=1"></script>
+<script src="../theme.js?v=2"></script>
 <link rel="stylesheet" href="../site.css?v=1">
 <style>
 :root{--accent:var(--dl);--ok:var(--good);--bad:var(--danger)}

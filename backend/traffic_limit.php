@@ -15,11 +15,7 @@ const TRAFFIC_CONFIG_TTL = 300;
 
 function trafficDir(): ?string
 {
-    $dir = rtrim(sys_get_temp_dir(), '/\\') . '/speedtest_traffic_' . substr(hash('sha256', __DIR__), 0, 16);
-    if (!@is_dir($dir)) {
-        @mkdir($dir, 0700);
-    }
-    return @is_dir($dir) && @is_writable($dir) ? $dir : null;
+    return privateTempDir('traffic');
 }
 
 /**
@@ -79,12 +75,8 @@ function addTraffic(string $file, int $bytes): int
         fwrite($handle, (string) $total);
     }
     fclose($handle);
-    if ($isNew) {
-        foreach (glob(dirname($file) . '/*-*') ?: [] as $old) {
-            if (@filemtime($old) < time() - 2 * 86400) {
-                @unlink($old);
-            }
-        }
+    if ($isNew && random_int(1, 50) === 1) {
+        deleteOldFiles(dirname($file), 2 * 86400);
     }
     return $total;
 }
