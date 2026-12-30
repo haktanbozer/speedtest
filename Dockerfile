@@ -29,7 +29,8 @@ COPY results/*.php /speedtest/results/
 COPY results/*.ttf /speedtest/results/
 COPY admin/ /speedtest/admin/
 COPY images/ /speedtest/images/
-COPY *.js /speedtest/
+COPY *.js *.css /speedtest/
+COPY fonts/ /speedtest/fonts/
 COPY index.html /speedtest/index.html
 COPY social_meta.php /speedtest/social_meta.php
 COPY stability.html /speedtest/stability.html

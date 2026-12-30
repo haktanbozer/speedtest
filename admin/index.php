@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/admin_db.php';
 require_once __DIR__ . '/admin_backup.php';
+require_once __DIR__ . '/../backend/traffic_limit.php';
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -66,12 +67,13 @@ function fmtTime($ts): string
 
 $TX = [
     'tr' => [
-        'title' => 'Yönetim Paneli', 'theme' => 'Tema değiştir', 'sub' => 'Hız Testi telemetri ve güvenlik yönetimi', 'site' => 'Siteye Dön',
+        'title' => 'Yönetim Paneli', 'theme' => 'Tema', 'sub' => 'Hız Testi telemetri ve güvenlik yönetimi', 'site' => 'Siteye Dön',
         'username' => 'Kullanıcı Adı', 'password' => 'Parola', 'sign_in' => 'Giriş Yap', 'sign_out' => 'Çıkış Yap',
         'invalid' => 'Kullanıcı adı veya parola hatalı.', 'locked' => 'Çok fazla hatalı deneme. %d dakika sonra tekrar deneyin.',
         'csrf_fail' => 'Güvenlik anahtarı doğrulanamadı. Sayfayı yenileyip tekrar deneyin.',
         'not_seeded' => 'Yönetici hesabı henüz tanımlı değil. Sunucuda ADMIN_PASSWORD ortam değişkenini veya results/telemetry_settings.php içindeki $admin_initial_password_hash değerini ayarlayıp sayfayı yenileyin.',
         'db_error' => 'Veritabanına bağlanılamadı. results/telemetry_settings.php ayarlarını ve PDO eklentisini kontrol edin.',
+        'unexpected' => 'Beklenmeyen bir hata oluştu, işlem tamamlanmadı. Sayfayı yenileyip tekrar deneyin.',
         'tab_overview' => 'Genel Bakış', 'tab_tests' => 'Test Kayıtları', 'tab_security' => 'Güvenlik & Hesap', 'tab_system' => 'Sistem & Bakım',
         'k_total' => 'Toplam Test', 'k_24h' => 'Son 24 Saat', 'k_7d' => 'Son 7 Gün', 'k_dl' => 'Ort. İndirme', 'k_ul' => 'Ort. Yükleme', 'k_ping' => 'Ort. Ping', 'k_jit' => 'Ort. Jitter',
         'max' => 'En yüksek', 'chart' => 'Son 14 Gün Test Trafiği', 'chart_note' => 'Son 5000 kayıt üzerinden hesaplanır. Çizgiler sağdaki Mbps ölçeğine göredir.', 'leg_count' => 'Test sayısı', 'tz_note' => 'Saat dilimi: %s', 'top_isps' => 'En Çok Test Yapan İSS\'ler', 'latest' => 'Son Testler', 'no_data' => 'Henüz veri yok.',
@@ -117,6 +119,9 @@ $TX = [
         's_redact_h' => 'Yalnızca bundan sonraki testleri etkiler.',
         's_rate' => 'Bir IP\'nin saatte kaydedebileceği sonuç',
         's_rate_h' => '0 = sınırsız.',
+        's_tip' => 'Bir IP\'nin saatlik trafik sınırı (GB)', 's_tip_h' => '0 = sınırsız. İndirme ve yükleme birlikte sayılır. İndirme testi 100 Mbps bağlantıda yaklaşık 0,2 GB, 1 Gbps bağlantıda yaklaşık 2 GB harcar. Aynı ağdaki kullanıcılar bu sınırı paylaşır.',
+        's_tday' => 'Sitenin günlük toplam trafik sınırı (GB)', 's_tday_h' => '0 = sınırsız. İndirme ve yükleme birlikte sayılır. Sınır dolunca testler gece yarısına (UTC) kadar durur.', 's_tused' => 'Bugünkü trafik: %s GB.', 's_tnone' => 'Bu sunucuda geçici klasöre yazılamadığı için trafik sınırları çalışmıyor.',
+        's_legacy' => 'Eski numaralı sonuç bağlantılarını da aç', 's_legacy_h' => 'Yeni bağlantılar tahmin edilemez. Bunu açarsanız bu güncellemeden önceki sonuçlar eski bağlantılarıyla görülebilir, ama numara denenerek de bulunabilir.',
         's_env' => 'Bu ayar sunucudaki %s ortam değişkeniyle belirlenmiş, buradan değiştirilemez.',
         'srv' => 'Test Sunucuları',
         'srv_h' => 'Birden fazla sunucu varsa ziyaretçiye en hızlı yanıt veren seçilir. Liste boşsa bu site kullanılır. Diğer sunucularda backend klasörünün yayında olması gerekir.',
@@ -148,12 +153,13 @@ $TX = [
         'e_backup_damaged' => 'Yedek dosyası eksik veya bozuk. Hiçbir şey değiştirilmedi.',
     ],
     'en' => [
-        'title' => 'Admin Panel', 'theme' => 'Toggle theme', 'sub' => 'Speedtest telemetry and security management', 'site' => 'Back to Site',
+        'title' => 'Admin Panel', 'theme' => 'Theme', 'sub' => 'Speedtest telemetry and security management', 'site' => 'Back to Site',
         'username' => 'Username', 'password' => 'Password', 'sign_in' => 'Sign In', 'sign_out' => 'Sign Out',
         'invalid' => 'Invalid username or password.', 'locked' => 'Too many failed attempts. Try again in %d minutes.',
         'csrf_fail' => 'Security token could not be verified. Reload the page and try again.',
         'not_seeded' => 'No admin account is configured yet. Set the ADMIN_PASSWORD environment variable or $admin_initial_password_hash in results/telemetry_settings.php, then reload this page.',
         'db_error' => 'Could not connect to the database. Check results/telemetry_settings.php and the PDO extension.',
+        'unexpected' => 'Something went wrong and the action was not completed. Reload the page and try again.',
         'tab_overview' => 'Overview', 'tab_tests' => 'Test Records', 'tab_security' => 'Security & Account', 'tab_system' => 'System & Maintenance',
         'k_total' => 'Total Tests', 'k_24h' => 'Last 24 Hours', 'k_7d' => 'Last 7 Days', 'k_dl' => 'Avg. Download', 'k_ul' => 'Avg. Upload', 'k_ping' => 'Avg. Ping', 'k_jit' => 'Avg. Jitter',
         'max' => 'Peak', 'chart' => 'Test Traffic, Last 14 Days', 'chart_note' => 'Calculated from the latest 5000 records. Lines use the Mbps scale on the right.', 'leg_count' => 'Number of tests', 'tz_note' => 'Time zone: %s', 'top_isps' => 'Top ISPs by Tests', 'latest' => 'Latest Tests', 'no_data' => 'No data yet.',
@@ -199,6 +205,9 @@ $TX = [
         's_redact_h' => 'Only affects tests from now on.',
         's_rate' => 'Results one IP can store per hour',
         's_rate_h' => '0 = unlimited.',
+        's_tip' => 'Hourly traffic limit per IP (GB)', 's_tip_h' => '0 = unlimited. Downloads and uploads are counted together. A download test uses about 0.2 GB on a 100 Mbps line and about 2 GB on 1 Gbps. Users of the same network share this limit.',
+        's_tday' => 'Daily traffic limit for the whole site (GB)', 's_tday_h' => '0 = unlimited. Downloads and uploads are counted together. When it is reached, tests stop until midnight UTC.', 's_tused' => 'Traffic today: %s GB.', 's_tnone' => 'Traffic limits do not work on this server, because the temporary folder is not writable.',
+        's_legacy' => 'Also open old numbered result links', 's_legacy_h' => 'New links cannot be guessed. If you enable this, results from before this update open with their old links, but can also be found by trying numbers.',
         's_env' => 'This setting is fixed by the %s environment variable on the server and cannot be changed here.',
         'srv' => 'Test Servers',
         'srv_h' => 'With several servers, the one that answers the visitor fastest is selected. When the list is empty, this site is used. Other servers must publish the backend folder.',
@@ -292,6 +301,13 @@ function serverFields(array $server): string
 
 $jsData = ['daily' => [], 'rows' => new stdClass(), 'lang' => $lang];
 sendAdminHeaders();
+set_exception_handler(static function (Throwable $e): void {
+    error_log('Speedtest admin: ' . $e->getMessage());
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    echo '<p role="alert">' . e(t('unexpected')) . '</p>';
+});
 $secure = isHttpsRequest();
 $ip = getClientIp();
 $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
@@ -482,13 +498,15 @@ if ($method === 'POST' && $_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 
             case 'save_settings':
                 $input = $_POST;
                 $input['redact_ip'] = isset($_POST['redact_ip']) ? 'true' : 'false';
+                $input['legacy_links'] = isset($_POST['legacy_links']) ? 'true' : 'false';
                 $input['accent_color'] = isset($_POST['accent_on']) ? ($_POST['accent_color'] ?? '') : '';
                 $invalid = saveSettings($pdo, $input);
                 if ($invalid === null) {
                     saveSetting($pdo, 'retention_last_run', null); // apply a new retention period on the next page load
+                    forgetTrafficLimits();
                     $redirect('settings', 'settings');
                 }
-                $labels = ['site_title' => 's_title', 'privacy_email' => 's_email', 'default_lang' => 's_lang', 'timezone' => 's_tz', 'accent_color' => 's_accent', 'rate_limit' => 's_rate', 'redact_ip' => 's_redact', 'retention_days' => 's_retention'];
+                $labels = ['site_title' => 's_title', 'privacy_email' => 's_email', 'default_lang' => 's_lang', 'timezone' => 's_tz', 'accent_color' => 's_accent', 'rate_limit' => 's_rate', 'redact_ip' => 's_redact', 'retention_days' => 's_retention', 'traffic_ip_gb' => 's_tip', 'traffic_daily_gb' => 's_tday', 'legacy_links' => 's_legacy'];
                 $formError = t('e_setting', t($labels[$invalid]));
                 $tab = 'settings';
                 break;
@@ -591,7 +609,7 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
             echo '<div class="kpi"><div class="kpi-l">' . e($label) . '</div><div class="kpi-v">' . e($val) . '</div><div class="kpi-s">' . e($sub) . '</div></div>';
         }
         echo '</section>';
-        echo '<section class="card"><h2>' . e(t('chart')) . '</h2><div class="legend"><span><i style="background:var(--accent)"></i>' . e(t('leg_count')) . '</span><span><i class="line" style="background:var(--ok)"></i>' . e(t('k_dl')) . '</span><span><i class="line" style="background:var(--warn)"></i>' . e(t('k_ul')) . '</span></div><canvas id="trafficChart" role="img" aria-label="' . e(t('chart')) . '"></canvas><p class="muted small">' . e(t('chart_note')) . '</p></section>';
+        echo '<section class="card"><h2>' . e(t('chart')) . '</h2><div class="legend"><span><i style="background:var(--text-muted)"></i>' . e(t('leg_count')) . '</span><span><i class="line" style="background:var(--dl)"></i>' . e(t('k_dl')) . '</span><span><i class="line" style="background:var(--ul)"></i>' . e(t('k_ul')) . '</span></div><canvas id="trafficChart" role="img" aria-label="' . e(t('chart')) . '"></canvas><p class="muted small">' . e(t('chart_note')) . '</p></section>';
 
         echo '<section class="grid2"><div class="card"><h2>' . e(t('top_isps')) . '</h2>';
         if ($m['top_isps'] === []) {
@@ -702,6 +720,7 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
         $accent = appSetting('accent_color');
         $redactLocked = settingFromEnv('redact_ip') !== null;
         $retention = (int) appSetting('retention_days');
+        $sentToday = trafficToday();
 
         echo '<form method="post" action="' . $action . '" onsubmit="var d=Number(this.retention_days.value);return !(d>0&&(' . $retention . '===0||d<' . $retention . '))||confirm(' . $confirm('s_retention_c') . ')">'
             . $csrfField . '<input type="hidden" name="action" value="save_settings">'
@@ -716,9 +735,13 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
             . settingField('rate_limit', t('s_rate'), t('s_rate_h'), 'number', 'min="0" max="999999" required')
             . '<label class="check"><input type="checkbox" name="redact_ip" value="1"' . (appSetting('redact_ip') === 'true' ? ' checked' : '') . ($redactLocked ? ' disabled' : '') . '> <span>' . e(t('s_redact'))
             . '<span class="hint">' . e($redactLocked ? t('s_env', 'REDACT_IP_ADDRESSES') : t('s_redact_h')) . '</span></span></label>'
+            . '<label class="check"><input type="checkbox" name="legacy_links" value="1"' . (appSetting('legacy_links') === 'true' ? ' checked' : '') . '> <span>' . e(t('s_legacy')) . '<span class="hint">' . e(t('s_legacy_h')) . '</span></span></label>'
+            . settingField('traffic_ip_gb', t('s_tip'), t('s_tip_h'), 'number', 'min="0" max="999999" required')
+            . settingField('traffic_daily_gb', t('s_tday'), t('s_tday_h'), 'number', 'min="0" max="999999" required')
+            . '<span class="hint">' . e($sentToday === null ? t('s_tnone') : t('s_tused', number_format($sentToday / TRAFFIC_GB, 2))) . '</span>'
             . '<h2 class="sub">' . e(t('s_look')) . '</h2>'
             . '<label class="check"><input type="checkbox" name="accent_on" value="1"' . ($accent !== '' ? ' checked' : '') . '> <span>' . e(t('s_accent_use')) . '</span></label>'
-            . '<label>' . e(t('s_accent')) . '<input type="color" name="accent_color" value="' . e($accent === '' ? '#38bdf8' : $accent) . '" oninput="this.form.accent_on.checked=true"><span class="hint">' . e(t('s_accent_h')) . '</span></label>'
+            . '<label>' . e(t('s_accent')) . '<input type="color" name="accent_color" value="' . e($accent === '' ? '#1f4fd8' : $accent) . '" oninput="this.form.accent_on.checked=true"><span class="hint">' . e(t('s_accent_h')) . '</span></label>'
             . '</div></div></section><p><button class="btn primary" type="submit">' . e(t('save')) . '</button></p></form>';
 
         $logo = logoVersion();
@@ -862,53 +885,51 @@ function renderShell(bool $authed, ?array $sess, callable $body): void
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title><?= e(t('title') . ' | ' . (appSetting('site_title') ?: 'Speedtest')) ?></title>
 <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
-<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('st_theme_v2')==='light'?'light':'dark');}catch(e){}</script>
+<script src="../theme.js?v=2"></script>
+<link rel="stylesheet" href="../site.css?v=1">
 <style>
-:root{--bg:#060a14;--surface:rgba(15,23,42,.82);--elev:rgba(30,41,59,.65);--border:rgba(148,163,184,.18);--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f43f5e;--track:rgba(148,163,184,.15)}
-html[data-theme=light]{--bg:#f1f5f9;--surface:rgba(255,255,255,.92);--elev:rgba(241,245,249,.95);--border:rgba(15,23,42,.12);--text:#0f172a;--muted:#64748b;--accent:#0284c7;--ok:#059669;--warn:#d97706;--bad:#e11d48;--track:rgba(15,23,42,.1)}
-*{box-sizing:border-box}button,input,select{font-family:inherit}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
-.shell{max-width:1180px;margin:0 auto;padding:1.2rem 1.1rem 3rem}
-.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
-.brand{display:flex;align-items:center;gap:.8rem}.brand img{height:17px;background:#0f172a;padding:.5rem .7rem;border-radius:12px;box-sizing:content-box}
-.brand h1{margin:0;font-size:1.1rem}.brand p{margin:0;font-size:.78rem;color:var(--muted)}
-.tools{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
-.btn{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:.45rem .8rem;font-size:.82rem;font-weight:600;cursor:pointer;text-decoration:none}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#06101c}.btn.danger{border-color:var(--bad);color:var(--bad)}.btn.sm{padding:.25rem .55rem;font-size:.75rem}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.2rem;margin-bottom:1rem;box-shadow:0 14px 40px rgba(0,0,0,.25);overflow:hidden}
-.card h2{margin:0 0 .8rem;font-size:.95rem}.card h3{margin:0 0 .3rem;font-size:.9rem}
-.alert{padding:.8rem 1rem;border-radius:12px;background:rgba(244,63,94,.12);border:1px solid rgba(244,63,94,.4);color:#fda4af;margin-bottom:1rem}
-html[data-theme=light] .alert{color:#be123c}.alert.ok{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4);color:var(--ok)}
-.tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}.tab{padding:.5rem .9rem;border-radius:10px;border:1px solid var(--border);color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:600}
-.tab.active{background:var(--accent);border-color:var(--accent);color:#06101c}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem;margin-bottom:1rem}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:.9rem 1rem}.kpi-l{font-size:.75rem;color:var(--muted);font-weight:600}.kpi-v{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}.kpi-s{font-size:.72rem;color:var(--muted);min-height:1rem}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
-@media(max-width:820px){.grid2{grid-template-columns:1fr}}
-.muted{color:var(--muted)}.small{font-size:.75rem}
-footer{text-align:center;margin-top:1.5rem}.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-bottom:.5rem}.legend span{display:inline-flex;align-items:center;gap:.35rem}.legend i{width:10px;height:10px;border-radius:3px}.legend i.line{width:16px;height:3px}
-#trafficChart{width:100%;height:230px;display:block}
-.bar-row{display:grid;grid-template-columns:1fr auto;gap:.2rem .6rem;margin-bottom:.6rem;font-size:.85rem}.bar{grid-column:1/-1;height:5px;background:var(--track);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
-.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.83rem}th,td{padding:.55rem .6rem;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}th{color:var(--muted);font-size:.72rem;text-transform:uppercase}
-td.actions{display:flex;gap:.3rem}
-input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],select{background:var(--elev);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.5rem .7rem;font-size:.85rem}
-.filters{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}.filters label,.stack label{display:flex;flex-direction:column;gap:.25rem;font-size:.75rem;color:var(--muted);font-weight:600}.filters input[type=text]{min-width:220px}
-.stack{display:flex;flex-direction:column;gap:.7rem}.row-between{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem;flex-wrap:wrap}
-.hint{display:block;font-size:.72rem;color:var(--muted);font-weight:400;margin:0}.stack .check{flex-direction:row;align-items:flex-start;gap:.5rem;color:var(--text);font-size:.83rem}.card h2.sub{margin:.6rem 0 0}
-input:disabled,select:disabled{opacity:.6}input[type=color]{width:64px;height:36px;padding:2px;background:var(--elev);border:1px solid var(--border);border-radius:10px}input[type=file]{max-width:100%;font-size:.78rem}select{max-width:100%}
-.logo-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem}.logo-box{background:#0f172a;border-radius:12px;padding:.5rem .8rem;display:inline-flex}.logo-box img{height:30px;max-width:200px;object-fit:contain}
-.srv{border:1px solid var(--border);border-radius:12px;padding:.7rem .9rem;margin:.6rem 0;background:var(--elev)}.srv .row-between{margin:0}summary{cursor:pointer;font-size:.78rem;color:var(--muted);margin:.3rem 0}.srv span{word-break:break-word}
-.pager{display:flex;gap:.8rem;align-items:center;justify-content:center;margin-top:1rem}
-.badge{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--track)}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;margin-bottom:.8rem}.kv div{background:var(--elev);border:1px solid var(--border);border-radius:12px;padding:.7rem}.kv span{display:block;font-size:.72rem}
-.maint{background:var(--elev);border:1px solid var(--border);border-radius:14px;padding:1rem;display:flex;flex-direction:column;gap:.5rem}
-.login-wrap{max-width:420px;margin:7vh auto 0}.login-card{display:flex;flex-direction:column;gap:.9rem}.login-card label{display:flex;flex-direction:column;gap:.3rem;font-size:.78rem;color:var(--muted);font-weight:600}.login-card input{width:100%}
-dialog{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:18px;max-width:640px;width:calc(100% - 2rem);padding:1.2rem}dialog::backdrop{background:rgba(2,6,23,.7)}
-dialog pre{white-space:pre-wrap;word-break:break-word;font-size:.75rem;background:var(--elev);padding:.7rem;border-radius:10px;max-height:260px;overflow:auto}dialog img{width:100%;border-radius:12px;border:1px solid var(--border)}
-dl.d{display:grid;grid-template-columns:130px 1fr;gap:.35rem .8rem;font-size:.83rem}dl.d dt{color:var(--muted)}dl.d dd{margin:0;word-break:break-word}
+:root{--accent:var(--dl);--ok:var(--good);--bad:var(--danger)}
+body{font-size:15px}
+.shell{max-width:1180px;margin:0 auto;padding:0 20px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px 24px;flex-wrap:wrap;padding:16px 0}
+.brand p{display:none}.brand img{height:16px}html[data-theme=light] .brand img:not(.custom){filter:invert(1) hue-rotate(180deg)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;min-height:36px;border:1px solid var(--rule);background:none;color:var(--text);border-radius:4px;padding:6px 14px;font-size:15px;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--text)}.btn.primary{background:var(--dl);border-color:var(--dl);color:var(--on-dl);font-weight:600}.btn.danger{color:var(--danger)}.btn.danger:hover{border-color:var(--danger)}.btn.sm{min-height:30px;padding:3px 10px;font-size:14px}
+.card{border-top:1px solid var(--text);padding:12px 0 0;margin-bottom:40px}
+.card h2{margin:0 0 12px;font-size:18px;font-weight:600}.card h3{margin:0 0 4px;font-size:16px;font-weight:600}
+.alert{padding:12px 16px;border:1px solid var(--danger);border-radius:4px;color:var(--danger);margin-bottom:20px}.alert.ok{border-color:var(--good);color:var(--good)}
+.tabs{display:flex;gap:4px 24px;flex-wrap:wrap;border-bottom:1px solid var(--rule);margin-bottom:28px}.tab{padding:10px 0;color:var(--text-muted);text-decoration:none}.tab:hover{color:var(--text)}
+.tab.active{color:var(--text);font-weight:600;box-shadow:inset 0 -3px var(--dl)}
+.kpis{display:grid;grid-template-columns:repeat(6,auto);justify-content:space-between;gap:20px 28px;margin-bottom:36px}
+.kpi-l{color:var(--text-muted)}.kpi-v{font:600 30px/1.2 var(--figures);font-variant-numeric:tabular-nums;white-space:nowrap}.kpi-s{font-size:14px;color:var(--text-muted)}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}@media(max-width:560px){.kpis{grid-template-columns:1fr 1fr}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px}.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px 40px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.muted{color:var(--text-muted)}.small{font-size:14px}
+.legend{display:flex;gap:4px 20px;flex-wrap:wrap;color:var(--text-muted);margin-bottom:8px}.legend span{display:inline-flex;align-items:center;gap:8px}.legend i{width:10px;height:10px}.legend i.line{width:16px;height:3px}
+#trafficChart{width:100%;height:250px;display:block}
+.bar-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-bottom:12px}.bar{grid-column:1/-1;height:6px;background:var(--raised)}.bar i{display:block;height:100%;background:var(--dl)}
+td.actions{display:flex;gap:6px}
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=email],select{min-height:40px;background:var(--bg);color:var(--text);border:1px solid var(--rule);border-radius:4px;padding:6px 10px;font-size:16px}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.filters label,.stack label{display:flex;flex-direction:column;gap:4px}.filters input[type=text]{min-width:220px}
+.stack{display:flex;flex-direction:column;gap:16px}.stack>.btn{align-self:flex-start}.srv+h3,.hint+h3{margin-top:24px}.row-between{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.pager{display:flex;gap:16px;align-items:center;justify-content:center;margin-top:16px}
+.badge{font-size:14px;margin-right:8px}.badge.ok{color:var(--good)}.badge.bad{color:var(--danger)}
+.kv{display:flex;flex-wrap:wrap;gap:12px 48px;margin-bottom:14px}.kv span{display:block}
+.maint{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.maint p{margin:0}
+.login-wrap{max-width:380px;margin:8vh auto 0}.login-card{display:flex;flex-direction:column;gap:16px}.login-card label{display:flex;flex-direction:column;gap:4px}.login-card .btn{justify-content:center;min-height:44px}
+dialog{background:var(--bg);color:var(--text);border:1px solid var(--text);border-radius:4px;max-width:640px;width:calc(100% - 32px);padding:20px}dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog pre{white-space:pre-wrap;word-break:break-word;font-size:13px;background:var(--raised);padding:12px;max-height:260px;overflow:auto}dialog img{width:100%}
+dl.d{display:grid;grid-template-columns:130px 1fr;gap:6px 12px}dl.d dt{color:var(--text-muted)}dl.d dd{margin:0;word-break:break-word}
+.hint{display:block;font-size:14px;color:var(--text-muted);margin:0}.stack .check{flex-direction:row;align-items:flex-start;gap:10px}.check input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--dl);flex:none}.card h2.sub{border-top:1px solid var(--rule);padding-top:16px;margin:8px 0 0}
+input:disabled,select:disabled{opacity:.6}input[type=color]{width:64px;height:40px;padding:3px;background:var(--bg);border:1px solid var(--rule);border-radius:4px}input[type=file]{max-width:100%}
+.logo-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.logo-box{background:#17191b;border-radius:4px;padding:6px 10px;display:inline-flex}.logo-box img{height:28px;max-width:200px;object-fit:contain}
+.srv{border-bottom:1px solid var(--rule);padding:12px 0}.srv .row-between{margin:0}summary{cursor:pointer;color:var(--text-muted);margin:4px 0}.srv span{word-break:break-word}
 <?php if ($accent !== null): ?>
-:root{--accent:<?= $accent['dark'] ?>}html[data-theme=light]{--accent:<?= $accent['light'] ?>}html[data-theme=light] :is(.btn.primary,.tab.active){color:#fff}
+:root{--dl:<?= $accent['dark'] ?>}html[data-theme=light]{--dl:<?= $accent['light'] ?>}
 <?php endif; ?>
-.brand img.custom{height:30px;max-width:180px;object-fit:contain}
+.brand img.custom{height:40px;max-width:180px;object-fit:contain;background:#17191b;padding:6px 10px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -917,7 +938,7 @@ dl.d{display:grid;grid-template-columns:130px 1fr;gap:.35rem .8rem;font-size:.83
   <div class="brand"><img src="<?= e($logo === '' ? '../images/logo.svg' : '../results/logo.php?v=' . $logo) ?>"<?= $logo === '' ? '' : ' class="custom"' ?> alt="Logo"><div><h1><?= e(t('title')) ?></h1><p><?= e(t('sub')) ?></p></div></div>
   <div class="tools">
     <a class="btn" href="../"><?= e(t('site')) ?></a>
-    <button type="button" class="btn" id="themeBtn" aria-label="<?= e(t('theme')) ?>" title="<?= e(t('theme')) ?>">🌓</button>
+    <button type="button" class="btn" id="themeBtn" aria-label="<?= e(t('theme')) ?>" ><?= e(t('theme')) ?></button>
     <a class="btn" href="<?= e(selfUrl($q)) ?>"><?= e(strtoupper($other)) ?></a>
     <?php if ($authed): ?>
     <span class="muted small"><?= e($sess['username'] ?? '') ?></span>
@@ -961,15 +982,15 @@ function showDetail(id){var r=window.__ADMIN__.rows[id];if(!r)return;var body=do
 function drawChart(){
   var c=document.getElementById('trafficChart');if(!c)return;var d=window.__ADMIN__.daily||[];if(!d.length)return;
   var dp=window.devicePixelRatio||1,w=c.clientWidth*dp,h=c.clientHeight*dp;c.width=w;c.height=h;var x=c.getContext('2d');
-  var cs=getComputedStyle(document.documentElement),acc=cs.getPropertyValue('--accent').trim(),ok=cs.getPropertyValue('--ok').trim(),mut=cs.getPropertyValue('--muted').trim(),grid=cs.getPropertyValue('--border').trim();
+  var cs=getComputedStyle(document.documentElement),acc=cs.getPropertyValue('--text-muted').trim(),ok=cs.getPropertyValue('--dl').trim(),mut=cs.getPropertyValue('--text-muted').trim(),grid=cs.getPropertyValue('--rule').trim();
   var pl=36*dp,pb=24*dp,pt=10*dp,pr=44*dp,pw=w-pl-pr,ph=h-pt-pb,max=1;d.forEach(function(r){if(r.count>max)max=r.count;});
-  x.font=(10*dp)+'px sans-serif';x.fillStyle=mut;x.strokeStyle=grid;x.textAlign='right';
+  x.font=(13*dp)+'px Barlow, sans-serif';x.fillStyle=mut;x.strokeStyle=grid;x.textAlign='right';
   for(var i=0;i<=4;i++){var y=pt+ph-(ph*i/4);x.beginPath();x.moveTo(pl,y);x.lineTo(pl+pw,y);x.stroke();x.fillText(Math.round(max*i/4),pl-4*dp,y+3*dp);}
   var bw=pw/d.length;x.textAlign='center';
-  d.forEach(function(r,i){var bh=ph*r.count/max,bx=pl+i*bw+bw*.18;x.fillStyle=acc;x.fillRect(bx,pt+ph-bh,bw*.64,bh);if(i%2===0){x.fillStyle=mut;x.fillText(r.date.slice(5),pl+i*bw+bw/2,h-8*dp);}});
+  d.forEach(function(r,i){var bh=ph*r.count/max,bx=pl+i*bw+bw*.18;x.fillStyle=acc;x.globalAlpha=.35;x.fillRect(bx,pt+ph-bh,bw*.64,bh);x.globalAlpha=1;if(i%2===0){x.fillStyle=mut;x.fillText(r.date.slice(5),pl+i*bw+bw/2,h-8*dp);}});
   var mx=1;d.forEach(function(r){if(r.avg_dl>mx)mx=r.avg_dl;if(r.avg_ul>mx)mx=r.avg_ul;});
   x.textAlign='left';x.fillStyle=mut;for(var k=0;k<=4;k++)x.fillText(Math.round(mx*k/4),pl+pw+4*dp,pt+ph-(ph*k/4)+3*dp);
-  [['avg_dl',ok],['avg_ul',cs.getPropertyValue('--warn').trim()]].forEach(function(s){x.beginPath();x.strokeStyle=s[1];x.lineWidth=2*dp;d.forEach(function(r,i){var px=pl+i*bw+bw/2,py=pt+ph-ph*r[s[0]]/mx;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);});x.stroke();});
+  [['avg_dl',ok],['avg_ul',cs.getPropertyValue('--ul').trim()]].forEach(function(s){x.beginPath();x.strokeStyle=s[1];x.lineWidth=2*dp;d.forEach(function(r,i){var px=pl+i*bw+bw/2,py=pt+ph-ph*r[s[0]]/mx;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);});x.stroke();});
 }
 drawChart();window.addEventListener('resize',drawChart);
 <?php endif; ?>

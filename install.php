@@ -210,8 +210,6 @@ function runSetup(array $in): array
     }
     saveSettings($pdo, $settings);
 
-    // Without a stored salt the obfuscated IDs could be reversed by anyone
-    $config['enable_id_obfuscation'] = isset($in['obfuscate']) && getObfuscationSalt() !== 0;
     $source = localConfigSource($config);
     $temp = LOCAL_CONFIG_FILE . '.' . bin2hex(random_bytes(4)) . '.php';
     $written = @file_put_contents($temp, $source) === strlen($source) && @chmod($temp, 0600) && @rename($temp, LOCAL_CONFIG_FILE);
@@ -273,25 +271,22 @@ header('Content-Type: text/html; charset=utf-8');
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>Kurulum | Hız Testi</title>
 <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<script src="theme.js?v=2"></script>
+<link rel="stylesheet" href="site.css?v=1">
 <style>
-:root{--bg:#060a14;--surface:#0f172a;--elev:#1e293b;--border:rgba(148,163,184,.25);--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--ok:#34d399;--bad:#fb7185;--on:#06101c}
-@media(prefers-color-scheme:light){:root{--bg:#f1f5f9;--surface:#fff;--elev:#f8fafc;--border:rgba(15,23,42,.18);--text:#0f172a;--muted:#526077;--accent:#0369a1;--ok:#047857;--bad:#be123c;--on:#fff}}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:1.5rem 1rem 3rem}
-header{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}h1{font-size:1.3rem;margin:0}h2{font-size:1.05rem;margin:0 0 .3rem}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.3rem}
-.steps{display:flex;gap:.4rem;list-style:none;padding:0;margin:0 0 1rem}.steps li{flex:1;border-top:4px solid var(--border);padding-top:.35rem;font-size:.75rem;color:var(--muted)}.steps li.on{border-color:var(--accent);color:var(--text);font-weight:600}
-label{display:block;margin:.9rem 0 0;font-weight:600;font-size:.88rem}label.check{display:flex;gap:.6rem;align-items:flex-start}.hint{display:block;font-weight:400;font-size:.8rem;color:var(--muted)}
-input:not([type=checkbox]),select{display:block;width:100%;margin-top:.25rem;padding:.6rem .75rem;border-radius:10px;border:1px solid var(--border);background:var(--elev);color:var(--text);font:inherit}
-input[type=checkbox]{width:18px;height:18px;margin-top:.15rem;accent-color:var(--accent);flex:none}
-.two{display:grid;grid-template-columns:2fr 1fr;gap:0 .8rem}
-button,.btn{display:inline-block;padding:.6rem 1.1rem;border-radius:10px;border:1px solid var(--border);background:var(--elev);color:var(--text);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
-.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}button:disabled{opacity:.5;cursor:default}
-.nav{display:flex;justify-content:space-between;gap:.6rem;margin-top:1.4rem}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.msg{margin-top:1rem;padding:.7rem .9rem;border-radius:10px;border:1px solid var(--bad);color:var(--bad);overflow-wrap:anywhere}.msg.good{border-color:var(--ok);color:var(--ok)}
-.req{list-style:none;padding:0;margin:.6rem 0}.req li{padding:.25rem 0}.req b{color:var(--ok)}.req .no b{color:var(--bad)}
-code,pre{background:var(--elev);border-radius:6px;padding:.1rem .35rem;font-size:.85em;overflow-wrap:anywhere}pre{padding:.8rem;white-space:pre-wrap;user-select:all}
+main{max-width:600px;margin:0 auto;padding:20px 20px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}h1{font-size:28px;margin:0}h2{font-size:20px;margin:0 0 6px}
+.steps{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 28px}.steps li{flex:1;border-top:4px solid var(--rule);padding-top:6px;font-size:15px;color:var(--text-muted)}.steps li.on{border-color:var(--dl);color:var(--text)}
+label{display:block;margin:18px 0 0}label.check{display:flex;gap:10px;align-items:flex-start}.hint{display:block;font-size:14px;color:var(--text-muted);margin-top:4px}
+input:not([type=checkbox]),select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border-radius:4px;border:1px solid var(--rule);background:var(--bg);font-size:16px}
+input[type=checkbox]{width:18px;height:18px;margin:3px 0 0;accent-color:var(--dl);flex:none}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:0 16px}
+button,.btn{display:inline-block;min-height:44px;padding:9px 20px;border-radius:4px;border:1px solid var(--rule);background:none;color:var(--text);cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--text)}.primary{background:var(--dl);border-color:var(--dl);color:var(--on-dl);font-weight:600}button:disabled{opacity:.5;cursor:default}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.msg{margin-top:20px;padding:12px 16px;border-radius:4px;border:1px solid var(--danger);color:var(--danger);overflow-wrap:anywhere}
+.req{list-style:none;padding:0;margin:10px 0}.req li{padding:4px 0}.req b{color:var(--good)}.req .no b{color:var(--danger)}
+code,pre{background:var(--raised);padding:2px 6px;font-size:14px;overflow-wrap:anywhere}pre{padding:14px;white-space:pre-wrap;user-select:all}
 </style>
 </head>
 <body>
@@ -342,7 +337,6 @@ code,pre{background:var(--elev);border-radius:6px;padding:.1rem .35rem;font-size
       <label><span data-t="tz"></span><select name="timezone"><?php foreach (DateTimeZone::listIdentifiers() as $zone): ?><option<?= $zone === 'Europe/Istanbul' ? ' selected' : '' ?>><?= h($zone) ?></option><?php endforeach; ?></select></label>
       <label><span data-t="retention"></span><input name="retention_days" type="number" min="0" max="3650" value="0" required><span class="hint" data-t="retentionHint"></span></label>
       <label class="check"><input type="checkbox" name="redact_ip" value="1"><span data-t="redact"></span></label>
-      <label class="check"><input type="checkbox" name="obfuscate" value="1" checked><span><span data-t="obfuscate"></span><span class="hint" data-t="obfuscateHint"></span></span></label>
     </section>
     <div class="msg" id="msg" role="alert" hidden></div>
     <div class="nav"><button type="button" id="back" data-t="back" hidden></button><span></span><button type="submit" class="primary" id="next" data-t="next"></button></div>
@@ -364,7 +358,7 @@ const TX = {
     keyTitle: "Kurulum anahtarı", keyIntro: "Siteyi yalnızca sizin kurabilmeniz için sunucuda bir anahtar oluşturuldu. Dosya yöneticisi, FTP veya SSH ile aşağıdaki dosyayı açın ve içindeki anahtarı buraya yazın.", keyManual: "PHP, results klasörüne yazamıyor. Aşağıdaki dosyayı kendi belirlediğiniz en az 16 karakterlik bir anahtarla (harf, rakam, tire) oluşturup sayfayı yenileyin.", key: "Anahtar",
     dbIntro: "MySQL veya PostgreSQL kullanıyorsanız veritabanını ve kullanıcısını önce hosting panelinizde oluşturun. Tabloları sihirbaz oluşturur.", dbType: "Veritabanı türü", dbHost: "Sunucu", dbPort: "Port", dbName: "Veritabanı adı", dbUser: "Kullanıcı adı", dbPass: "Parola", sqliteFile: "Veritabanı dosyası", sqliteHint: "Tam yol. Mümkünse web klasörünün dışında olmalı ki dosya internetten indirilemesin.",
     adminIntro: "Yönetim paneline bu bilgilerle gireceksiniz.", adminExists: "Bu veritabanında zaten yönetici hesabı var. Devam etmek için o hesabın bilgilerini girin.", adminUser: "Kullanıcı adı", adminPass: "Parola (en az 10 karakter)", adminPass2: "Parola (tekrar)", mismatch: "Parolalar aynı değil.",
-    siteIntro: "Bunların hepsini sonradan panelden değiştirebilirsiniz.", siteTitle: "Site başlığı (isteğe bağlı)", email: "Gizlilik iletişim e-postası", emailHint: "Gizlilik politikasında herkese açık olarak gösterilir.", lang: "Varsayılan dil", langAuto: "Ziyaretçinin tarayıcısına göre", tz: "Saat dilimi", retention: "Eski kayıtları otomatik sil (gün)", retentionHint: "0 = silme.", redact: "IP adreslerini kaydetmeden önce gizle", obfuscate: "Sonuç bağlantılarında tahmin edilemeyen kimlikler kullan", obfuscateHint: "Önerilir. Başkalarının sonuçlarının sırayla denenerek görülmesini zorlaştırır.",
+    siteIntro: "Bunların hepsini sonradan panelden değiştirebilirsiniz.", siteTitle: "Site başlığı (isteğe bağlı)", email: "Gizlilik iletişim e-postası", emailHint: "Gizlilik politikasında herkese açık olarak gösterilir.", lang: "Varsayılan dil", langAuto: "Ziyaretçinin tarayıcısına göre", tz: "Saat dilimi", retention: "Eski kayıtları otomatik sil (gün)", retentionHint: "0 = silme.", redact: "IP adreslerini kaydetmeden önce gizle",
     doneTitle: "Kurulum tamamlandı", doneText: "Yönetim paneline giriş yapabilirsiniz. install.php kendini kilitledi, isterseniz silebilirsiniz.", manual: "Son bir adım kaldı: PHP, results klasörüne yazamadığı için aşağıdaki içerikle bu dosyayı siz oluşturun. Dosya veritabanı parolasını içerebilir. Ardından results/setup_key.php dosyasını silin.", keyLeft: "results/setup_key.php silinemedi, lütfen elle silin.", openAdmin: "Yönetim Paneli", openSite: "Siteyi Aç",
     e_setup_key: "Anahtar yanlış.", e_locked: "Kurulum kapalı. Sayfayı yenileyin.", e_database: "Veritabanı hatası:", e_sqlite_path: "Dosya için .sqlite veya .db ile biten tam bir yol yazın.", e_sqlite_dir: "Klasör oluşturulamadı. Yazılabilir bir konum seçin.", e_db_type: "Veritabanı türünü seçin.", e_db_host: "Sunucu adı geçersiz.", e_db_port: "Port geçersiz.", e_db_name: "Veritabanı adı geçersiz.", e_db_user: "Veritabanı kullanıcı adı geçersiz.",
     e_admin_user: "Yönetici adı 3-64 karakter olmalı (harf, rakam, . _ -).", e_admin_pass: "Yönetici parolası en az 10 karakter olmalı.", e_admin_exists: "Bu veritabanında zaten yönetici var. Yönetici adımında o hesabın bilgilerini girin.", e_site_title: "Site başlığı geçersiz.", e_privacy_email: "Geçerli bir e-posta adresi girin.", e_timezone: "Saat dilimi geçersiz.", e_retention_days: "Gün sayısı 0-3650 olmalı.", e_network: "Sunucuya ulaşılamadı veya sunucu hata verdi. Tekrar deneyin."
@@ -376,7 +370,7 @@ const TX = {
     keyTitle: "Setup key", keyIntro: "A key was created on the server so that only you can set up this site. Open the file below with your file manager, FTP or SSH and enter the key it contains.", keyManual: "PHP cannot write to the results folder. Create the file below with a key of your own (at least 16 letters, digits or dashes), then reload this page.", key: "Key",
     dbIntro: "For MySQL or PostgreSQL, first create the database and its user in your hosting panel. The wizard creates the tables.", dbType: "Database type", dbHost: "Host", dbPort: "Port", dbName: "Database name", dbUser: "Username", dbPass: "Password", sqliteFile: "Database file", sqliteHint: "Full path. Keep it outside the web folder if you can, so that it cannot be downloaded.",
     adminIntro: "You will sign in to the admin panel with these details.", adminExists: "This database already has an admin account. Enter the details of that account to continue.", adminUser: "Username", adminPass: "Password (at least 10 characters)", adminPass2: "Password (again)", mismatch: "The passwords do not match.",
-    siteIntro: "You can change all of these later in the panel.", siteTitle: "Site title (optional)", email: "Privacy contact email", emailHint: "Shown publicly in the privacy policy.", lang: "Default language", langAuto: "Follow the visitor's browser", tz: "Time zone", retention: "Delete old records automatically (days)", retentionHint: "0 = keep them.", redact: "Mask IP addresses before storing them", obfuscate: "Use IDs in result links that cannot be guessed", obfuscateHint: "Recommended. Makes it harder to see other people's results by counting up.",
+    siteIntro: "You can change all of these later in the panel.", siteTitle: "Site title (optional)", email: "Privacy contact email", emailHint: "Shown publicly in the privacy policy.", lang: "Default language", langAuto: "Follow the visitor's browser", tz: "Time zone", retention: "Delete old records automatically (days)", retentionHint: "0 = keep them.", redact: "Mask IP addresses before storing them",
     doneTitle: "Setup complete", doneText: "You can now sign in to the admin panel. install.php has locked itself; you may delete it.", manual: "One step is left: PHP cannot write to the results folder, so create this file yourself with the content below. It may contain your database password. Then delete results/setup_key.php.", keyLeft: "results/setup_key.php could not be deleted. Please delete it yourself.", openAdmin: "Admin Panel", openSite: "Open Site",
     e_setup_key: "The key is wrong.", e_locked: "Setup is closed. Reload the page.", e_database: "Database error:", e_sqlite_path: "Enter a full path ending in .sqlite or .db.", e_sqlite_dir: "The folder could not be created. Choose a writable location.", e_db_type: "Choose a database type.", e_db_host: "Invalid host.", e_db_port: "Invalid port.", e_db_name: "Invalid database name.", e_db_user: "Invalid database username.",
     e_admin_user: "The admin name must be 3-64 characters (letters, digits, . _ -).", e_admin_pass: "The admin password must be at least 10 characters.", e_admin_exists: "This database already has an admin. Enter the details of that account in the Admin step.", e_site_title: "Invalid site title.", e_privacy_email: "Enter a valid email address.", e_timezone: "Invalid time zone.", e_retention_days: "Days must be 0-3650.", e_network: "The server could not be reached or returned an error. Try again."

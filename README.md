@@ -90,15 +90,19 @@ docker run -d -p 8080:80 -v speedtest-data:/database -e TELEMETRY=true -e ADMIN_
 
 ### 🎛️ Panel Ayarları
 
-* **Ayarlar sekmesi:** saat dilimi, site başlığı, varsayılan dil, gizlilik e-postası, logo, vurgu rengi, IP gizleme, saatlik kayıt sınırı, eski kayıtları otomatik silme ve test sunucuları.
+* **Ayarlar sekmesi:** saat dilimi, site başlığı, varsayılan dil, gizlilik e-postası, logo, vurgu rengi, IP gizleme, saatlik kayıt sınırı, trafik sınırları, eski kayıtları otomatik silme ve test sunucuları.
+* **Trafik sınırları:** Bir IP'nin saatlik trafiği (varsayılan 20 GB) ve sitenin günlük toplamı (varsayılan sınırsız) GB olarak ayarlanır. İndirme ve yükleme birlikte sayılır. Cloudflare veya genel IP'li bir proxy kullanıyorsanız ziyaretçi IP'sinin doğru algılanması için Yönetim Paneli bölümündeki proxy ayarlarını yapın, yoksa ziyaretçiler aynı sınırı paylaşır.
+* **İSS bilgisi** `ipinfo.io` servisinden alınır ve IP başına bir gün saklanır, böylece ücretsiz sorgu hakkı boşa harcanmaz.
+* **Sonuç bağlantıları** imzalıdır; numara denenerek başkasının sonucu bulunamaz. Bu özellikten önceki numaralı bağlantılar kapalıdır, isterseniz Ayarlar sekmesinden açabilirsiniz.
 * **Otomatik silme** ayrı bir zamanlanmış görev gerektirmez; site kullanıldıkça günde bir kez çalışır. Bu sırada yeni test kaydedilmez veya panele girilmezse silme bir sonrakine kalır.
 * **Öncelik:** ortam değişkeni → panel → `telemetry_settings.php`. Ortam değişkeniyle belirlenen ayar panelde kilitli görünür.
-* **Yedekleme** (Sistem & Bakım): kayıtları, ayarları, sunucuları ve logoyu tek dosyada indirir, geri yükler. Yönetici hesapları dahil değildir. Yeni bir sunucuya taşınırken eski paylaşım bağlantılarının çalışması için `results/idObfuscation_salt.php` dosyasını da kopyalayın.
+* **Yedekleme** (Sistem & Bakım): kayıtları, ayarları, sunucuları ve logoyu tek dosyada indirir, geri yükler. Yönetici hesapları dahil değildir. Paylaşılan bağlantılar yedekle birlikte yeni sunucuya taşınır.
 
 ### ⚙️ Diğer Ayarlar (ortam değişkenleri)
 
 * `TITLE`, `EMAIL`, `REDACT_IP_ADDRESSES`: Site başlığı, gizlilik e-postası ve IP gizleme. Boş bırakılırsa panelden ayarlanır.
 * `TIMEZONE` (varsayılan `Europe/Istanbul`): Paneldeki, CSV'deki ve sonuç kartındaki saatler. Veritabanında kayıtlar UTC tutulur.
+* `TRAFFIC_LIMIT_IP_GB` (varsayılan `20`), `TRAFFIC_LIMIT_DAILY_GB` (varsayılan `0`): İndirme ve yükleme toplamı için GB cinsinden trafik sınırları; `0` sınırı kaldırır. Yalnızca backend kurulan sunucularda da geçerlidir.
 * `TELEMETRY_RATE_LIMIT` (varsayılan `60`): Bir IP'nin saatte kaydedebileceği sonuç sayısı; `0` sınırı kaldırır.
 
 ### 🔗 Bağlantı Önizlemesi
@@ -111,7 +115,7 @@ Site WhatsApp veya sosyal medyada paylaşıldığında panelde belirlediğiniz b
 
 ```nginx
 index index.php index.html;
-location ~ /(\.user\.ini|\.ht.*|[^/]*\.(sql|sqlite|db)(-wal|-shm|-journal)?|telemetry_settings(\.local.*)?\.php|setup_key\.php|app_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_(db|backup)\.php)$ { deny all; }
+location ~ /(\.user\.ini|\.ht.*|[^/]*\.(sql|sqlite|db)(-wal|-shm|-journal)?|[^/]*\.(zip|rar|7z|tar|gz|tgz|bak|old|orig|log|md|ndjson)|telemetry_settings(\.local.*)?\.php|setup_key\.php|app_settings\.php|idObfuscation_salt\.php|getIP_ipInfo_apikey\.php|admin_(db|backup)\.php)$ { deny all; }
 location ~ ^/(\.git|\.github|\.devcontainer|docker|docs|tests)(/|$) { deny all; }
 client_max_body_size 128m;
 ```
@@ -139,7 +143,9 @@ A modernized, hardened self-hosted HTML5 speed test on the LibreSpeed engine, co
 * **Link previews:** the panel title and `images/preview.jpg` (1200×630) are shown when the site is shared. On nginx, `index.php` must come before `index.html` in the `index` directive.
 * **Setup wizard:** upload the files, open `/install.php` and enter the key found in `results/setup_key.php` on the server. It creates the tables, the first admin and `results/telemetry_settings.local.php`, then locks itself. It is not part of the Docker image and stays closed when `DB_TYPE` or `telemetry_settings.php` already configures a database.
 * **Panel settings:** time zone, title, language, privacy email, logo, accent color, IP masking, rate limit, automatic deletion of old records and test servers. Environment variables take precedence and lock the matching field.
-* **Backup and restore** of records, settings, servers and logo (no admin accounts). Also copy `results/idObfuscation_salt.php` when you move to another server, or old share links stop working.
+* **Backup and restore** of records, settings, servers and logo (no admin accounts). Shared result links keep working after a move.
+* **Traffic limits:** 20 GB per IP and hour by default, downloads and uploads together, plus an optional daily total (`TRAFFIC_LIMIT_IP_GB`, `TRAFFIC_LIMIT_DAILY_GB` or the panel).
+* **Result links** are signed and cannot be guessed. Numbered links from older versions are closed unless enabled in the panel.
 * Settings: `TIMEZONE` (default `Europe/Istanbul`) for displayed times, `TELEMETRY_RATE_LIMIT` (default `60` results per IP per hour, `0` = unlimited).
 * Docker: mount `/database` (`-v speedtest-data:/database`) to keep results, admins and the ID salt.
 * nginx ignores `.htaccess`; add the `location` rules from the nginx section above to your `server` block.

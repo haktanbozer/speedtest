@@ -2,6 +2,8 @@
 declare(strict_types=1);
 @ini_set('display_errors', '0');
 
+require_once __DIR__ . '/traffic_limit.php';
+
 // Disable compression and output buffering for accurate download speed measurement
 @ini_set('zlib.output_compression', 'Off');
 @ini_set('output_buffering', 'Off');
@@ -44,7 +46,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
     exit;
 }
 
+$counters = trafficCounters(getClientIp());
+$wait = countTraffic($counters, 0);
+if ($wait > 0) {
+    http_response_code(429);
+    header('Retry-After: ' . $wait);
+    exit;
+}
+
 http_response_code(200);
+// Without this nginx reads ahead much more than the client downloads
+header('X-Accel-Buffering: no');
 header('Content-Description: File Transfer');
 header('Content-Type: application/octet-stream');
 header('Content-Disposition: attachment; filename="random.dat"');
@@ -53,10 +65,26 @@ header('Content-Transfer-Encoding: binary');
 $chunks = getChunkCount();
 $data = random_bytes(1048576);
 
+$uncounted = 0;
+// The test ends by closing the connection, which stops this script inside the loop
+register_shutdown_function(static function () use ($counters, &$uncounted): void {
+    if ($uncounted > 0) {
+        countTraffic($counters, $uncounted);
+    }
+});
+
 for ($i = 0; $i < $chunks; $i++) {
     if (connection_aborted() !== 0) {
         break;
     }
+    $uncounted += 1048576;
     echo $data;
     flush();
+    if ($uncounted >= 8 * 1048576) {
+        $wait = countTraffic($counters, $uncounted);
+        $uncounted = 0;
+        if ($wait > 0) {
+            break;
+        }
+    }
 }

@@ -139,6 +139,57 @@ check(site()['logo'] === '', 'SVG and oversized logos are refused');
 check(request('/admin/?tab=settings', $logoPost($png), true)[0] === 303, 'PNG logo is accepted');
 check(request('/' . site()['logo'])[1] === $png, 'logo is served unchanged');
 
+// Result links
+check(preg_match('/^[0-9a-f]{16}[0-9a-z]+$/', $id) === 1, 'result links are signed: ' . $id);
+$opens = static fn (string $link): bool => strpos(request('/results/json.php?id=' . $link)[1], '"download"') !== false;
+$number = base_convert(substr($id, 16), 36, 10);
+$forged = ($id[0] === '0' ? '1' : '0') . substr($id, 1);
+check($opens($id) && !$opens($number) && !$opens($forged) && !$opens(substr($id, 0, 16) . base_convert((string) ($number - 1), 10, 36)), 'numbers, changed signatures and neighbouring records do not open');
+request('/admin/?tab=settings', ['legacy_links' => '1'] + $valid);
+check(!$opens($number) && $opens($id), 'allowing old links does not expose new results');
+request('/admin/?tab=settings', $valid);
+check(strpos(request('/admin/?tab=tests&q=' . $id)[1], '77.71') !== false, 'the panel finds a record by its link ID');
+
+// Download traffic
+$download = static function (string $ip) use ($baseUrl): array {
+    $ch = curl_init($baseUrl . '/backend/garbage.php?ckSize=100');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_HTTPHEADER => ['X-Forwarded-For: ' . $ip]]);
+    $size = strlen((string) curl_exec($ch));
+    return [(int) curl_getinfo($ch, CURLINFO_HTTP_CODE), $size];
+};
+$net = '2a00:1450:' . dechex(random_int(1, 65535)) . ':' . dechex(random_int(1, 65535));
+request('/admin/?tab=settings', ['traffic_ip_gb' => '1', 'traffic_daily_gb' => '0'] + $valid);
+$sizes = [];
+for ($i = 1; $i <= 11; $i++) {
+    $sizes[] = $download($net . '::' . $i);
+}
+$sum = array_sum(array_column($sizes, 1));
+check($sizes[8][0] === 200 && $sizes[10][0] === 429 && $sum >= 1000000000 && $sum < 1010000000, 'a network is cut off after 1 GB: ' . $sum);
+check($download('8.8.30.' . random_int(1, 254))[0] === 200, 'other clients can still download');
+check(preg_match('/(?:Bugünkü trafik|Traffic today): [1-9]/', request('/admin/?tab=settings')[1]) === 1, 'the panel shows the traffic of the day');
+
+// The type is sent because PHP's built-in server, unlike Apache and FPM, loses untyped bodies after a multipart form
+$upload = static function (string $ip, string $body, array $headers = []) use ($baseUrl): int {
+    $ch = curl_init($baseUrl . '/backend/empty.php');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_POSTFIELDS => $body,
+        CURLOPT_HTTPHEADER => array_merge(['X-Forwarded-For: ' . $ip, 'Content-Type: application/octet-stream', 'Expect:'], $headers)]);
+    curl_exec($ch);
+    return (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+};
+check($upload($net . '::1', 'x') === 429 && request('/backend/empty.php')[0] === 200, 'uploads share the limit, pings are never refused');
+$other = '2a00:1450:' . dechex(random_int(1, 65535)) . ':' . dechex(random_int(1, 65535)) . '::1';
+$body = str_repeat('x', 7000000); // below the default post_max_size
+$codes = [];
+for ($i = 0; $i < 144; $i++) {
+    $codes[] = $upload($other, $body);
+}
+check(array_unique(array_slice($codes, 0, 143)) === [200] && $codes[143] === 429, 'uploads are refused after exactly 1 GB');
+check($download($other)[0] === 429, 'downloads are refused as well then');
+request('/admin/?tab=settings', ['traffic_ip_gb' => '0', 'traffic_daily_gb' => '1'] + $valid);
+check($download('8.8.31.1')[0] === 429 && $download('10.0.0.5')[0] === 429, 'the daily limit applies to everyone');
+request('/admin/?tab=settings', ['traffic_ip_gb' => '20', 'traffic_daily_gb' => '0'] + $valid);
+check($download($net . '::1')[0] === 200, 'a raised limit takes effect at once');
+
 [, $backup] = request('/admin/?action=backup');
 $plain = (string) gzdecode($backup);
 check(strpos($plain, '"format":"speedtest-backup"') !== false && strpos($plain, '77.71') !== false, 'backup contains the results');

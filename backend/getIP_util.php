@@ -117,3 +117,25 @@ function getClientIp(): string
 
     return $clientIp;
 }
+
+/**
+ * Folder for temporary data of this installation that other accounts on the server cannot read, or null.
+ */
+function privateTempDir(string $purpose): ?string
+{
+    $dir = rtrim(sys_get_temp_dir(), '/\\') . '/speedtest_' . $purpose . '_' . substr(hash('sha256', __DIR__), 0, 16);
+    if (!@is_dir($dir)) {
+        @mkdir($dir, 0700);
+    }
+    return @is_dir($dir) && @is_writable($dir) ? $dir : null;
+}
+
+function deleteOldFiles(string $dir, int $maxAge): void
+{
+    foreach (@scandir($dir) ?: [] as $name) {
+        $file = $dir . '/' . $name;
+        if (@is_file($file) && (int) @filemtime($file) < time() - $maxAge) {
+            @unlink($file);
+        }
+    }
+}

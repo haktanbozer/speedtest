@@ -17,7 +17,9 @@ The test can be accessed on port 80.
 Here's a list of additional environment variables available in this mode:
 * __`TITLE`__: Title of your speedtest. If not set, it can be changed in the admin panel
 * __`TELEMETRY`__: Whether to enable telemetry or not. Default value: `false`
-* __`ENABLE_ID_OBFUSCATION`__: When set to true with telemetry enabled, test IDs are obfuscated, to avoid exposing the database internal sequential IDs. Default value: `false`
+* __`ENABLE_ID_OBFUSCATION`__: Only needed to open result links shared by older versions with this option. New links are always signed and cannot be guessed. Default value: `false`
+* __`TRAFFIC_LIMIT_IP_GB`__: Test traffic in GB (downloads and uploads together) one IP may use per hour, `0` for no limit. Default value: `20`
+* __`TRAFFIC_LIMIT_DAILY_GB`__: Test traffic in GB per day for the whole server, `0` for no limit. Default value: `0`
 * __`REDACT_IP_ADDRESSES`__: When set to true with telemetry enabled, IP addresses and hostnames are redacted from the collected telemetry, for better privacy. If not set, it can be changed in the admin panel (off by default)
 * __`PASSWORD`__: Initial password of the admin panel (`ADMIN_USER` and `ADMIN_PASSWORD` can be used instead). If not set, no admin account is created.
 * __`TIMEZONE`__: Time zone of the times shown in the admin panel, CSV export and result images. If not set, it can be changed in the admin panel. Default value: `Europe/Istanbul`
@@ -37,10 +39,10 @@ This command starts LibreSpeed in standalone mode, with the default settings, on
 docker run -e MODE=standalone -p 80:80 -it adolfintel/speedtest
 ```
 
-This command starts LibreSpeed in standalone mode, with telemetry, ID obfuscation and a stats password, on port 86:
+This command starts LibreSpeed in standalone mode, with telemetry and an admin password, on port 86:
 
 ```
-docker run -e MODE=standalone -e TELEMETRY=true -e ENABLE_ID_OBFUSCATION=true -e PASSWORD="yourPasswordHere" -e WEBPORT=86 -p 86:86 -it adolfintel/speedtest
+docker run -e MODE=standalone -e TELEMETRY=true -e PASSWORD="yourPasswordHere" -e WEBPORT=86 -p 86:86 -it adolfintel/speedtest
 ```
 
 ## Multiple Points of Test
@@ -93,7 +95,9 @@ The test can be accessed on port 80.
 Here's a list of additional environment variables available in this mode:
 * __`TITLE`__: Title of your speedtest. If not set, it can be changed in the admin panel
 * __`TELEMETRY`__: Whether to enable telemetry or not. Default value: `false`
-* __`ENABLE_ID_OBFUSCATION`__: When set to true with telemetry enabled, test IDs are obfuscated, to avoid exposing the database internal sequential IDs. Default value: `false`
+* __`ENABLE_ID_OBFUSCATION`__: Only needed to open result links shared by older versions with this option. New links are always signed and cannot be guessed. Default value: `false`
+* __`TRAFFIC_LIMIT_IP_GB`__: Test traffic in GB (downloads and uploads together) one IP may use per hour, `0` for no limit. Default value: `20`
+* __`TRAFFIC_LIMIT_DAILY_GB`__: Test traffic in GB per day for the whole server, `0` for no limit. Default value: `0`
 * __`REDACT_IP_ADDRESSES`__: When set to true with telemetry enabled, IP addresses and hostnames are redacted from the collected telemetry, for better privacy. If not set, it can be changed in the admin panel (off by default)
 * __`PASSWORD`__: Initial password of the admin panel (`ADMIN_USER` and `ADMIN_PASSWORD` can be used instead). If not set, no admin account is created.
 * __`TIMEZONE`__: Time zone of the times shown in the admin panel, CSV export and result images. If not set, it can be changed in the admin panel. Default value: `Europe/Istanbul`
@@ -104,7 +108,7 @@ Here's a list of additional environment variables available in this mode:
 * __`WEBPORT`__: Allows choosing a custom port for the included web server. Default value: `80`
 
 ###### Example
-This command starts LibreSpeed in frontend mode, with a given `servers.json` file, and with telemetry, ID obfuscation, and a stats password:
+This command starts LibreSpeed in frontend mode, with a given `servers.json` file, and with telemetry and an admin password:
 ```
-docker run -e MODE=frontend -e TELEMETRY=true -e ENABLE_ID_OBFUSCATION=true -e PASSWORD="yourPasswordHere" -v $(pwd)/servers.json:/servers.json -p 80:80 -it adolfintel/speedtest
+docker run -e MODE=frontend -e TELEMETRY=true -e PASSWORD="yourPasswordHere" -v $(pwd)/servers.json:/servers.json -p 80:80 -it adolfintel/speedtest
 ```

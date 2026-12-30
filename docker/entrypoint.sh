@@ -4,7 +4,8 @@ set -e
 
 rm -rf /var/www/html/*
 
-cp /speedtest/*.js /var/www/html/
+cp /speedtest/*.js /speedtest/*.css /var/www/html/
+cp -r /speedtest/fonts /var/www/html/fonts
 cp /speedtest/index.html /var/www/html/index.html
 cp /speedtest/social_meta.php /var/www/html/social_meta.php
 cp /speedtest/stability.html /var/www/html/stability.html
@@ -37,7 +38,7 @@ if [[ "$TELEMETRY" == "true" && ( "$MODE" == "frontend" || "$MODE" == "standalon
 
   if [ "$MODE" == "frontend" ]; then
     mkdir -p /var/www/html/backend
-    cp /speedtest/backend/getIP_util.php /var/www/html/backend/
+    cp /speedtest/backend/getIP_util.php /speedtest/backend/traffic_limit.php /var/www/html/backend/
   fi
 
   mkdir -p /database/

@@ -48,7 +48,8 @@ let settings = {
   time_auto: true,
   time_ulGraceTime: 3,
   time_dlGraceTime: 1.5,
-  count_ping: 10,
+  count_ping: 30,
+  time_ping_max: 5, // seconds; slow connections stop earlier, but never below 10 pings
   url_dl: "backend/garbage.php",
   url_ul: "backend/empty.php",
   url_ping: "backend/empty.php",
@@ -138,7 +139,8 @@ self.addEventListener("message", function (e) {
         ulProgress: ulProgress,
         pingProgress: pingProgress,
         testId: testId,
-        abortPending: abortPending
+        abortPending: abortPending,
+        trafficLimited: trafficLimited
       })
     );
     return;
@@ -187,9 +189,20 @@ self.addEventListener("message", function (e) {
             settings.xhr_dlMultistream = 5;
           }
         }
+        // Safari, and every browser on iPhones, gets stuck for seconds while it collects large responses. The
+        // measurement stops meanwhile and fast connections look slow.
+        if (/AppleWebKit/i.test(ua) && !/Chrome|Chromium/i.test(ua)) {
+          if (typeof s.garbagePhp_chunkSize === "undefined") {
+            settings.garbagePhp_chunkSize = 10;
+          }
+        }
         if (/Android|iPhone|iPad|iPod/i.test(ua)) {
           if (typeof s.xhr_ul_blob_megabytes === "undefined") {
             settings.xhr_ul_blob_megabytes = 4;
+          }
+          // Every stream keeps its chunk in memory, which phones have little of
+          if (typeof s.garbagePhp_chunkSize === "undefined" && settings.garbagePhp_chunkSize > 25) {
+            settings.garbagePhp_chunkSize = 25;
           }
         }
       }
@@ -395,6 +408,7 @@ function getIp(done) {
 }
 
 let dlCalled = false;
+let trafficLimited = false; // the server refused a transfer because its traffic limit is reached
 function dlTest(done) {
   tverb("dlTest");
   if (dlCalled) return;
@@ -430,6 +444,7 @@ function dlTest(done) {
       };
       x.onload = function () {
         if (!isOk(x)) {
+          if (x.status === 429) trafficLimited = failed = true;
           x.onerror();
           return;
         }
@@ -446,7 +461,7 @@ function dlTest(done) {
           x.abort();
         } catch (e) {}
         delete xhr[i];
-        if (settings.xhr_ignoreErrors === 1 && testState === 1) testStream(i, 100);
+        if (settings.xhr_ignoreErrors === 1 && testState === 1 && !trafficLimited) testStream(i, 100);
       };
       try {
         x.responseType = settings.xhr_dlUseBlob ? "blob" : "arraybuffer";
@@ -577,6 +592,7 @@ function ulTest(done) {
           x.onload = function () {
             if (isOk(x)) accepted++;
             else rejected++;
+            if (x.status === 429) trafficLimited = failed = true;
           };
           x.upload.onload = function () {
             if (testState === 3) testStream(i, 0);
@@ -663,6 +679,7 @@ function pingTest(done) {
   let prevT = null;
   let ping = 0.0;
   let jitter = 0.0;
+  let jitterSum = 0.0;
   let i = 0;
   let prevInstspd = 0;
   let consecutiveErrors = 0;
@@ -692,26 +709,19 @@ function pingTest(done) {
         let instspd = nowMs() - prevT;
         if (settings.ping_allowPerformanceApi) instspd = refineWithResourceTiming(x, instspd);
         if (instspd < 0.2) instspd = prevInstspd > 0 ? prevInstspd : 0.5;
-        const instjitter = Math.abs(instspd - prevInstspd);
-        if (i === 1) {
-          ping = instspd;
-        } else {
-          if (instspd < ping) ping = instspd;
-          if (i === 2) {
-            jitter = instjitter;
-          } else {
-            jitter =
-              instjitter > jitter
-                ? jitter * 0.3 + instjitter * 0.7
-                : jitter * 0.8 + instjitter * 0.2;
-          }
+        if (i === 1 || instspd < ping) ping = instspd;
+        if (i > 1) {
+          // Mean difference between consecutive pings: one outlier counts once instead of dominating the result
+          jitterSum += Math.abs(instspd - prevInstspd);
+          jitter = jitterSum / (i - 1);
         }
         prevInstspd = instspd;
       }
       pingStatus = ping.toFixed(2);
       jitterStatus = jitter.toFixed(2);
       i++;
-      if (i < settings.count_ping) {
+      const outOfTime = i > 10 && nowMs() - startT > settings.time_ping_max * 1000;
+      if (i < settings.count_ping && !outOfTime) {
         doPing();
       } else {
         pingProgress = 1;

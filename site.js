@@ -19,8 +19,7 @@ window.SITE = (function () {
 
   function themeRule(selector, hex) {
     return (
-      selector + "{--dl:" + hex + ";--dl-end:" + hex + ";--dl-soft:" + softColor(hex, 0.16) +
-      ";--bg-glow-1:" + softColor(hex, 0.12) + "}"
+      selector + "{--dl:" + hex + ";--dl-soft:" + softColor(hex, 0.16) + "}"
     );
   }
 

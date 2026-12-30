@@ -6,8 +6,9 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const TYPES = { ".js": "text/javascript", ".svg": "image/svg+xml", ".html": "text/html", ".json": "application/json" };
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".html": "text/html", ".json": "application/json" };
 let serversUp = false;
+let trafficLimit = false;
 
 function start(envConfig) {
   const server = http.createServer((req, res) => {
@@ -17,7 +18,7 @@ function start(envConfig) {
       return res.end();
     }
     if (pathname === "/backend/garbage.php") {
-      res.statusCode = 500; // download is broken, everything else works
+      res.statusCode = trafficLimit ? 429 : 500; // download is broken, everything else works
       return res.end("Internal Server Error");
     }
     if (pathname === "/backend/getIP.php") return res.end('{"processedString":"203.0.113.5 - Test ISP"}');
@@ -88,6 +89,24 @@ try {
   check((await text(tr, "qStreamVal")) === "—", "quality is not rated from incomplete results");
   check((await tr.locator("#historyContainer tbody tr").count()) === 0, "incomplete results are not added to the history");
   check(external.length === 0, `the page contacts no third party (${external[0] || "none"})`);
+
+  const blocked = await (await browser.newContext({ locale: "tr-TR" })).newPage();
+  await blocked.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } }));
+  const blockedErrors = [];
+  blocked.on("pageerror", (e) => blockedErrors.push(String(e)));
+  await blocked.goto(url(single));
+  await blocked.click("#startStopBtn");
+  await blocked.waitForFunction(() => speedtest.getState() === 4, null, { timeout: 60000 });
+  await blocked.goto(url(single) + "stability.html");
+  await blocked.click("#startBtn:not([disabled])");
+  await blocked.waitForFunction(() => document.getElementById("statAvg").textContent !== "—");
+  check(blockedErrors.length === 0, `both tests work when site data is blocked (${blockedErrors[0] || "no errors"})`);
+
+  trafficLimit = true;
+  const limited = await open(single, "tr-TR");
+  await limited.click("#startStopBtn");
+  await limited.waitForSelector("#toast.show", { timeout: 60000 });
+  check((await text(limited, "toast")).startsWith("Trafik sınırı doldu"), "a reached traffic limit is explained");
 
   const retry = await open(multi, "tr-TR");
   await retry.waitForFunction(() => document.getElementById("startStopBtn").textContent.trim() === "Tekrar Dene");
