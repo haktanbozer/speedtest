@@ -37,7 +37,7 @@ if [[ "$TELEMETRY" == "true" && ( "$MODE" == "frontend" || "$MODE" == "standalon
 
   if [ "$MODE" == "frontend" ]; then
     mkdir -p /var/www/html/backend
-    cp /speedtest/backend/getIP_util.php /var/www/html/backend/
+    cp /speedtest/backend/getIP_util.php /speedtest/backend/traffic_limit.php /var/www/html/backend/
   fi
 
   mkdir -p /database/

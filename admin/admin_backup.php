@@ -8,7 +8,8 @@ declare(strict_types=1);
 
 const BACKUP_FORMAT = 'speedtest-backup';
 const BACKUP_TEXT_COLUMNS = ['ip', 'ispinfo', 'extra', 'ua', 'lang', 'dl', 'ul', 'ping', 'jitter', 'log'];
-const BACKUP_SETTING_KEYS = ['servers', 'logo'];
+// link_secret keeps shared links working after a move to another server
+const BACKUP_SETTING_KEYS = ['servers', 'logo', 'link_secret', 'legacy_max_id'];
 const BACKUP_MAX_LINE = 2097152;
 
 /**
@@ -171,6 +172,8 @@ function restoreSetting(PDO $pdo, string $key, string $value): void
         if (is_string($bytes)) {
             saveLogo($pdo, $bytes);
         }
+    } elseif (($key === 'link_secret' && preg_match('/^[0-9a-f]{64}$/D', $value) === 1) || ($key === 'legacy_max_id' && preg_match('/^\d{1,10}$/D', $value) === 1)) {
+        saveSetting($pdo, $key, $value);
     } elseif (in_array($key, APP_SETTING_KEYS, true)) {
         $clean = normalizeSetting($key, $value);
         if ($clean !== null && $clean !== '') {

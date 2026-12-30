@@ -167,7 +167,7 @@ try {
   await page.waitForFunction(() => speedtest.getState() === 4, null, { timeout: 60000 });
   await page.waitForSelector("#shareArea.visible");
   const id = await page.evaluate(() => uiData.testId);
-  check(/^[0-9a-z]{7}$/.test(id), `a test through a listed server is stored with an unguessable ID (${id})`);
+  check(/^[0-9a-f]{16}[0-9a-z]+$/.test(id), `a test through a listed server is stored with an unguessable ID (${id})`);
 
   await page.goto(app.url + "stability.html");
   await page.waitForFunction(() => document.getElementById("serverSelect").options.length === 2);

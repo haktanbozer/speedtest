@@ -206,6 +206,9 @@ function isWithinTelemetryRateLimit(string $ip, int $limitPerHour): bool
     }
 }
 
+/**
+ * Tells whether results stored before signed links existed were shared with IDs scrambled by idObfuscation.php.
+ */
 function isObfuscationEnabled(): bool
 {
     if (!file_exists(TELEMETRY_SETTINGS_FILE) || !is_readable(TELEMETRY_SETTINGS_FILE)) {
@@ -253,11 +256,86 @@ function insertSpeedtestUser(
         return false;
     }
 
-    if (isObfuscationEnabled()) {
-        return obfuscateId((int) $id);
-    }
+    return resultLinkId($pdo, (int) $id);
+}
 
-    return (string) $id;
+/**
+ * Secret that signs result links, created on first use together with the highest ID that was shared without one.
+ *
+ * @return array{secret:string,legacyMaxId:int} an empty secret when it can neither be read nor stored
+ */
+function resultLinkKey(PDO $pdo): array
+{
+    static $key = null;
+    if ($key !== null) {
+        return $key;
+    }
+    $read = static function () use ($pdo): ?array {
+        $rows = $pdo->query("SELECT setting_key, setting_value FROM speedtest_settings WHERE setting_key IN ('link_secret', 'legacy_max_id')")
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
+        return isset($rows['link_secret'])
+            ? ['secret' => (string) $rows['link_secret'], 'legacyMaxId' => (int) ($rows['legacy_max_id'] ?? 0)]
+            : null;
+    };
+    try {
+        ensureSettingsTable($pdo, (string) (['pgsql' => 'postgresql'][$pdo->getAttribute(PDO::ATTR_DRIVER_NAME)] ?? $pdo->getAttribute(PDO::ATTR_DRIVER_NAME)));
+        $found = $read();
+        if ($found === null) {
+            $maxId = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM speedtest_users')->fetchColumn();
+            $insert = $pdo->prepare('INSERT INTO speedtest_settings (setting_key, setting_value) VALUES (?, ?)');
+            $pdo->beginTransaction();
+            try {
+                $insert->execute(['link_secret', bin2hex(random_bytes(32))]);
+                $insert->execute(['legacy_max_id', (string) $maxId]);
+                $pdo->commit();
+            } catch (Throwable $ignored) {
+                $pdo->rollBack(); // a parallel request stored its secret first
+            }
+            $found = $read();
+        }
+    } catch (Throwable $ignored) {
+        $found = null;
+    }
+    $key = $found ?? ['secret' => '', 'legacyMaxId' => DB_MAX_ID];
+    return $key;
+}
+
+/**
+ * ID used in shared links: 16 characters of a signature followed by the record ID, so that other results cannot be
+ * found by counting.
+ */
+function resultLinkId(PDO $pdo, int $id): string
+{
+    $secret = resultLinkKey($pdo)['secret'];
+    if ($secret === '') {
+        return isObfuscationEnabled() ? obfuscateId($id) : (string) $id;
+    }
+    return substr(hash_hmac('sha256', 'result:' . $id, $secret), 0, 16) . base_convert((string) $id, 10, 36);
+}
+
+/**
+ * Record ID of a shared link, or null when it is not valid. Links from before the signature are only accepted when the
+ * panel allows it, and only for results of that time.
+ */
+function parseResultLinkId(PDO $pdo, string $linkId): ?int
+{
+    $linkId = strtolower(trim($linkId));
+    $key = resultLinkKey($pdo);
+    if ($key['secret'] !== '') {
+        if (preg_match('/^[0-9a-f]{16}([1-9a-z][0-9a-z]{0,5})$/D', $linkId, $m) === 1) {
+            $id = (int) base_convert($m[1], 36, 10);
+            return $id <= DB_MAX_ID && hash_equals(resultLinkId($pdo, $id), $linkId) ? $id : null;
+        }
+        if (appSetting('legacy_links') !== 'true') {
+            return null;
+        }
+    }
+    if (isObfuscationEnabled()) {
+        $id = deobfuscateId($linkId);
+    } else {
+        $id = ctype_digit($linkId) && strlen($linkId) <= 10 ? (int) $linkId : 0;
+    }
+    return $id > 0 && $id <= $key['legacyMaxId'] ? $id : null;
 }
 
 /**
@@ -271,17 +349,8 @@ function getSpeedtestUserById($id)
         return false;
     }
 
-    if (isObfuscationEnabled()) {
-        $numericId = deobfuscateId($id);
-    } else {
-        $clean = trim((string) $id);
-        if (!ctype_digit($clean)) {
-            return null;
-        }
-        $numericId = (int) $clean;
-    }
-
-    if ($numericId < 0) {
+    $numericId = parseResultLinkId($pdo, (string) $id);
+    if ($numericId === null) {
         return null;
     }
 
@@ -302,42 +371,5 @@ function getSpeedtestUserById($id)
         return null;
     }
 
-    $row['id_formatted'] = (string) $row['id'];
-    if (isObfuscationEnabled()) {
-        $row['id_formatted'] = obfuscateId((int) $row['id']) . ' (id: ' . $row['id'] . ')';
-    }
-
     return $row;
-}
-
-/**
- * @return array|false
- */
-function getLatestSpeedtestUsers()
-{
-    $pdo = getPdo();
-    if (!($pdo instanceof PDO)) {
-        return false;
-    }
-
-    try {
-        $stmt = $pdo->query(
-            'SELECT id, timestamp, ip, ispinfo, ua, lang, dl, ul, ping, jitter, log, extra
-            FROM speedtest_users
-            ORDER BY timestamp DESC
-            LIMIT 100'
-        );
-
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        foreach ($rows as $i => $row) {
-            $rows[$i]['id_formatted'] = (string) $row['id'];
-            if (isObfuscationEnabled()) {
-                $rows[$i]['id_formatted'] = obfuscateId((int) $row['id']) . ' (id: ' . $row['id'] . ')';
-            }
-        }
-    } catch (Throwable $ignored) {
-        return false;
-    }
-
-    return $rows;
 }

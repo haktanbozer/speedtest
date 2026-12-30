@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/admin_db.php';
 require_once __DIR__ . '/admin_backup.php';
+require_once __DIR__ . '/../backend/traffic_limit.php';
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -117,6 +118,9 @@ $TX = [
         's_redact_h' => 'Yalnızca bundan sonraki testleri etkiler.',
         's_rate' => 'Bir IP\'nin saatte kaydedebileceği sonuç',
         's_rate_h' => '0 = sınırsız.',
+        's_tip' => 'Bir IP\'nin saatte indirebileceği veri (GB)', 's_tip_h' => '0 = sınırsız. Bir test, 100 Mbps bağlantıda yaklaşık 0,2 GB, 1 Gbps bağlantıda yaklaşık 2 GB harcar. Aynı ağdaki kullanıcılar bu sınırı paylaşır.',
+        's_tday' => 'Sitenin günlük toplam indirme sınırı (GB)', 's_tday_h' => '0 = sınırsız. Sınır dolunca indirme testi gece yarısına (UTC) kadar durur. Yükleme testinin trafiği sayılmaz.', 's_tused' => 'Bugün gönderilen: %s GB.', 's_tnone' => 'Bu sunucuda geçici klasöre yazılamadığı için trafik sınırları çalışmıyor.',
+        's_legacy' => 'Eski numaralı sonuç bağlantılarını da aç', 's_legacy_h' => 'Yeni bağlantılar tahmin edilemez. Bunu açarsanız bu güncellemeden önceki sonuçlar eski bağlantılarıyla görülebilir, ama numara denenerek de bulunabilir.',
         's_env' => 'Bu ayar sunucudaki %s ortam değişkeniyle belirlenmiş, buradan değiştirilemez.',
         'srv' => 'Test Sunucuları',
         'srv_h' => 'Birden fazla sunucu varsa ziyaretçiye en hızlı yanıt veren seçilir. Liste boşsa bu site kullanılır. Diğer sunucularda backend klasörünün yayında olması gerekir.',
@@ -199,6 +203,9 @@ $TX = [
         's_redact_h' => 'Only affects tests from now on.',
         's_rate' => 'Results one IP can store per hour',
         's_rate_h' => '0 = unlimited.',
+        's_tip' => 'Data one IP can download per hour (GB)', 's_tip_h' => '0 = unlimited. A test uses about 0.2 GB on a 100 Mbps line and about 2 GB on 1 Gbps. Users of the same network share this limit.',
+        's_tday' => 'Daily download limit for the whole site (GB)', 's_tday_h' => '0 = unlimited. When it is reached, the download test stops until midnight UTC. Upload test traffic is not counted.', 's_tused' => 'Sent today: %s GB.', 's_tnone' => 'Traffic limits do not work on this server, because the temporary folder is not writable.',
+        's_legacy' => 'Also open old numbered result links', 's_legacy_h' => 'New links cannot be guessed. If you enable this, results from before this update open with their old links, but can also be found by trying numbers.',
         's_env' => 'This setting is fixed by the %s environment variable on the server and cannot be changed here.',
         'srv' => 'Test Servers',
         'srv_h' => 'With several servers, the one that answers the visitor fastest is selected. When the list is empty, this site is used. Other servers must publish the backend folder.',
@@ -482,13 +489,15 @@ if ($method === 'POST' && $_POST === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 
             case 'save_settings':
                 $input = $_POST;
                 $input['redact_ip'] = isset($_POST['redact_ip']) ? 'true' : 'false';
+                $input['legacy_links'] = isset($_POST['legacy_links']) ? 'true' : 'false';
                 $input['accent_color'] = isset($_POST['accent_on']) ? ($_POST['accent_color'] ?? '') : '';
                 $invalid = saveSettings($pdo, $input);
                 if ($invalid === null) {
                     saveSetting($pdo, 'retention_last_run', null); // apply a new retention period on the next page load
+                    forgetTrafficLimits();
                     $redirect('settings', 'settings');
                 }
-                $labels = ['site_title' => 's_title', 'privacy_email' => 's_email', 'default_lang' => 's_lang', 'timezone' => 's_tz', 'accent_color' => 's_accent', 'rate_limit' => 's_rate', 'redact_ip' => 's_redact', 'retention_days' => 's_retention'];
+                $labels = ['site_title' => 's_title', 'privacy_email' => 's_email', 'default_lang' => 's_lang', 'timezone' => 's_tz', 'accent_color' => 's_accent', 'rate_limit' => 's_rate', 'redact_ip' => 's_redact', 'retention_days' => 's_retention', 'traffic_ip_gb' => 's_tip', 'traffic_daily_gb' => 's_tday', 'legacy_links' => 's_legacy'];
                 $formError = t('e_setting', t($labels[$invalid]));
                 $tab = 'settings';
                 break;
@@ -702,6 +711,7 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
         $accent = appSetting('accent_color');
         $redactLocked = settingFromEnv('redact_ip') !== null;
         $retention = (int) appSetting('retention_days');
+        $sentToday = trafficToday();
 
         echo '<form method="post" action="' . $action . '" onsubmit="var d=Number(this.retention_days.value);return !(d>0&&(' . $retention . '===0||d<' . $retention . '))||confirm(' . $confirm('s_retention_c') . ')">'
             . $csrfField . '<input type="hidden" name="action" value="save_settings">'
@@ -716,6 +726,10 @@ renderShell(true, $sess, static function () use ($pdo, $dbType, $tab, $csrf, $ad
             . settingField('rate_limit', t('s_rate'), t('s_rate_h'), 'number', 'min="0" max="999999" required')
             . '<label class="check"><input type="checkbox" name="redact_ip" value="1"' . (appSetting('redact_ip') === 'true' ? ' checked' : '') . ($redactLocked ? ' disabled' : '') . '> <span>' . e(t('s_redact'))
             . '<span class="hint">' . e($redactLocked ? t('s_env', 'REDACT_IP_ADDRESSES') : t('s_redact_h')) . '</span></span></label>'
+            . '<label class="check"><input type="checkbox" name="legacy_links" value="1"' . (appSetting('legacy_links') === 'true' ? ' checked' : '') . '> <span>' . e(t('s_legacy')) . '<span class="hint">' . e(t('s_legacy_h')) . '</span></span></label>'
+            . settingField('traffic_ip_gb', t('s_tip'), t('s_tip_h'), 'number', 'min="0" max="999999" required')
+            . settingField('traffic_daily_gb', t('s_tday'), t('s_tday_h'), 'number', 'min="0" max="999999" required')
+            . '<span class="hint">' . e($sentToday === null ? t('s_tnone') : t('s_tused', number_format($sentToday / TRAFFIC_GB, 2))) . '</span>'
             . '<h2 class="sub">' . e(t('s_look')) . '</h2>'
             . '<label class="check"><input type="checkbox" name="accent_on" value="1"' . ($accent !== '' ? ' checked' : '') . '> <span>' . e(t('s_accent_use')) . '</span></label>'
             . '<label>' . e(t('s_accent')) . '<input type="color" name="accent_color" value="' . e($accent === '' ? '#38bdf8' : $accent) . '" oninput="this.form.accent_on.checked=true"><span class="hint">' . e(t('s_accent_h')) . '</span></label>'

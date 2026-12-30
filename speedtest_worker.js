@@ -138,7 +138,8 @@ self.addEventListener("message", function (e) {
         ulProgress: ulProgress,
         pingProgress: pingProgress,
         testId: testId,
-        abortPending: abortPending
+        abortPending: abortPending,
+        dlLimited: dlLimited
       })
     );
     return;
@@ -395,6 +396,7 @@ function getIp(done) {
 }
 
 let dlCalled = false;
+let dlLimited = false; // the server refused the download because its traffic limit is reached
 function dlTest(done) {
   tverb("dlTest");
   if (dlCalled) return;
@@ -430,6 +432,7 @@ function dlTest(done) {
       };
       x.onload = function () {
         if (!isOk(x)) {
+          if (x.status === 429) dlLimited = failed = true;
           x.onerror();
           return;
         }
@@ -446,7 +449,7 @@ function dlTest(done) {
           x.abort();
         } catch (e) {}
         delete xhr[i];
-        if (settings.xhr_ignoreErrors === 1 && testState === 1) testStream(i, 100);
+        if (settings.xhr_ignoreErrors === 1 && testState === 1 && !dlLimited) testStream(i, 100);
       };
       try {
         x.responseType = settings.xhr_dlUseBlob ? "blob" : "arraybuffer";

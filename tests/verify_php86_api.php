@@ -119,6 +119,7 @@ $postFields = http_build_query([
 $rTelPost = httpRequest('POST', '/results/telemetry.php', ['Content-Type: application/x-www-form-urlencoded'], $postFields);
 assertCond($rTelPost['status'] === 200 && preg_match('/^id\s+([0-9a-z]+)$/i', trim($rTelPost['body']), $m) === 1, 'results/telemetry.php records result and returns ID: ' . trim($rTelPost['body']));
 $testId = $m[1];
+$recordId = (int) base_convert(substr($testId, 16), 36, 10); // after the signature
 
 $rJson = httpRequest('GET', '/results/json.php?id=' . rawurlencode($testId));
 $resData = json_decode($rJson['body'], true);
@@ -249,7 +250,7 @@ $adminCsrf = $adminCsrfMatch[1] ?? '';
 assertCond($adminCsrf !== '', 'admin/ pages carry a per-session CSRF token');
 $postH = array_merge($authH, ['Content-Type: application/x-www-form-urlencoded']);
 
-$rBadCsrf = httpRequest('POST', '/admin/?tab=tests', $postH, http_build_query(['action' => 'delete_test', 'id' => $testId, 'csrf_token' => str_repeat('0', 64)]));
+$rBadCsrf = httpRequest('POST', '/admin/?tab=tests', $postH, http_build_query(['action' => 'delete_test', 'id' => $recordId, 'csrf_token' => str_repeat('0', 64)]));
 assertCond($rBadCsrf['status'] === 403, 'admin/ rejects state-changing POST with a wrong CSRF token');
 
 $rUnlock = httpRequest('POST', '/admin/?tab=security', $postH, http_build_query(['action' => 'unlock_ip', 'ip' => $lockIp, 'csrf_token' => $adminCsrf]));
@@ -260,7 +261,7 @@ assertCond($rAfterUnlock['status'] === 303, 'unlocked IP can sign in again');
 $rAudit = httpRequest('POST', '/admin/?tab=system', $postH, http_build_query(['action' => 'cleanup_tests', 'mode' => 'audit', 'csrf_token' => $adminCsrf]));
 assertCond($rAudit['status'] === 303, 'admin/ maintenance cleanup works');
 
-$rDel = httpRequest('POST', '/admin/?tab=tests', $postH, http_build_query(['action' => 'delete_test', 'id' => $testId, 'csrf_token' => $adminCsrf]));
+$rDel = httpRequest('POST', '/admin/?tab=tests', $postH, http_build_query(['action' => 'delete_test', 'id' => $recordId, 'csrf_token' => $adminCsrf]));
 assertCond($rDel['status'] === 303 && str_contains(implode(',', $rDel['headers']['location'] ?? []), 'flash=deleted'), 'admin/ deletes a test record');
 $rGone = httpRequest('GET', '/results/json.php?id=' . rawurlencode($testId));
 assertCond($rGone['body'] === '{}', 'deleted test record is gone');

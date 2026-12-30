@@ -509,10 +509,10 @@ function numOrNull($v): ?float
  * @param array<string,mixed> $row
  * @return array<string,mixed>
  */
-function formatRecordRow(array $row): array
+function formatRecordRow(PDO $pdo, array $row): array
 {
     $id = (int) ($row['id'] ?? 0);
-    $row['share_id'] = isObfuscationEnabled() ? obfuscateId($id) : (string) $id;
+    $row['share_id'] = resultLinkId($pdo, $id);
     $row['timestamp'] = utcToDisplay((string) ($row['timestamp'] ?? ''));
     $row['isp'] = extractIspName(isset($row['ispinfo']) ? (string) $row['ispinfo'] : null);
     return $row;
@@ -616,7 +616,7 @@ function getDashboardMetrics(PDO $pdo): array
         'avg_jitter' => round($avg($jit), 2),
         'daily' => $dailyOut,
         'top_isps' => $top,
-        'recent' => array_map('formatRecordRow', array_slice($rows, 0, 5)),
+        'recent' => array_map(static fn (array $r): array => formatRecordRow($pdo, $r), array_slice($rows, 0, 5)),
     ];
 }
 
@@ -638,7 +638,7 @@ function isValidDateInput(string $d): bool
 /**
  * @return array{0:string,1:array<string,mixed>}
  */
-function buildRecordFilter(string $dbType, string $query, string $dateFrom, string $dateTo): array
+function buildRecordFilter(PDO $pdo, string $dbType, string $query, string $dateFrom, string $dateTo): array
 {
     $where = [];
     $params = [];
@@ -651,8 +651,8 @@ function buildRecordFilter(string $dbType, string $query, string $dateFrom, stri
         $id = -1;
         if (ctype_digit($query) && strlen($query) <= 10) {
             $id = (int) $query;
-        } elseif (isObfuscationEnabled() && preg_match('/^[0-9a-z]{1,10}$/i', $query) === 1) {
-            $id = deobfuscateId($query);
+        } else {
+            $id = parseResultLinkId($pdo, $query) ?? -1;
         }
         if ($id >= 0 && $id <= DB_MAX_ID) {
             $or[] = 'id = :qid';
@@ -677,7 +677,7 @@ function buildRecordFilter(string $dbType, string $query, string $dateFrom, stri
  */
 function searchSpeedtestRecords(PDO $pdo, string $dbType, string $query, string $dateFrom, string $dateTo, int $page, int $perPage): array
 {
-    [$where, $params] = buildRecordFilter($dbType, $query, $dateFrom, $dateTo);
+    [$where, $params] = buildRecordFilter($pdo, $dbType, $query, $dateFrom, $dateTo);
     $perPage = max(5, min(100, $perPage));
     $count = $pdo->prepare('SELECT COUNT(*) FROM speedtest_users' . $where);
     $count->execute($params);
@@ -695,7 +695,7 @@ function searchSpeedtestRecords(PDO $pdo, string $dbType, string $query, string 
     $stmt->bindValue(':lim', $perPage, PDO::PARAM_INT);
     $stmt->bindValue(':off', ($page - 1) * $perPage, PDO::PARAM_INT);
     $stmt->execute();
-    $rows = array_map('formatRecordRow', $stmt->fetchAll(PDO::FETCH_ASSOC));
+    $rows = array_map(static fn (array $r): array => formatRecordRow($pdo, $r), $stmt->fetchAll(PDO::FETCH_ASSOC));
 
     return ['rows' => $rows, 'total' => $total, 'page' => $page, 'totalPages' => $totalPages];
 }
@@ -757,7 +757,7 @@ function csvSafeCell($v): string
  */
 function streamCsvExport(PDO $pdo, string $dbType, string $query, string $dateFrom, string $dateTo)
 {
-    [$where, $params] = buildRecordFilter($dbType, $query, $dateFrom, $dateTo);
+    [$where, $params] = buildRecordFilter($pdo, $dbType, $query, $dateFrom, $dateTo);
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="speedtest_' . date('Ymd_His') . '.csv"');
     echo "\xEF\xBB\xBF";
@@ -765,7 +765,6 @@ function streamCsvExport(PDO $pdo, string $dbType, string $query, string $dateFr
 
     $lastId = DB_MAX_ID;
     $exported = 0;
-    $obfuscate = isObfuscationEnabled();
     $sql = 'SELECT id, timestamp, ip, ispinfo, ua, lang, dl, ul, ping, jitter FROM speedtest_users'
         . ($where === '' ? ' WHERE id <= :last' : $where . ' AND id <= :last')
         . ' ORDER BY id DESC LIMIT 500';
@@ -784,7 +783,7 @@ function streamCsvExport(PDO $pdo, string $dbType, string $query, string $dateFr
             $id = (int) $r['id'];
             $lastId = $id - 1;
             $cells = [
-                $obfuscate ? obfuscateId($id) : (string) $id,
+                resultLinkId($pdo, $id),
                 utcToDisplay((string) $r['timestamp']), $r['ip'], extractIspName((string) ($r['ispinfo'] ?? '')),
                 $r['dl'], $r['ul'], $r['ping'], $r['jitter'], $r['ua'], $r['lang'],
             ];

@@ -72,11 +72,7 @@ Instead of using the wizard, you can set `$db_type` (`mysql`, `postgresql` or `s
 ##### Results sharing
 This feature generates an image that can be share by the user containing the download, upload, ping, jitter and ISP (if enabled).
 
-By default, the telemetry generates a progressive ID for each test. Even if no sensitive information is leaked, you might not want users to be able to guess other test IDs. To avoid this, you can turn on ID obfuscation, which turns IDs into a reversible hash, much like YouTube video IDs.
-
-The setup wizard enables ID obfuscation by default. To enable it by hand, edit `results/telemetry_settings.php` and set `$enable_id_obfuscation` to `true`. From now on, all test IDs will be obfuscated using a unique salt. The IDs in the database are still progressive, but users will only know their obfuscated versions and won't be able to easily guess other IDs.
-
-__Important:__ ID obfuscation currently only works on 64-bit PHP!
+Result links contain a signature, so users cannot find other results by changing the ID. Links from versions without the signature are closed by default and can be allowed in the Settings tab of the admin panel.
 
 IP addresses can be masked before they are stored. Enable this in the Settings tab of the admin panel or with `REDACT_IP_ADDRESSES=true`. This is disabled by default.
 
@@ -586,7 +582,7 @@ GET parameters:
 The looks of this image can be customized by editing the variables in this file.
 
 #### `idObfuscation.php`
-Contains the implementation of ID obfuscation and deobfuscation.
+Only used to open links shared by older versions with ID obfuscation enabled.
 
 See the code for the implementation details, it's basically a bunch of bitwise operations.
 

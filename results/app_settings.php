@@ -13,8 +13,10 @@ const APP_SETTING_ENV = [
     'timezone' => 'TIMEZONE',
     'rate_limit' => 'TELEMETRY_RATE_LIMIT',
     'redact_ip' => 'REDACT_IP_ADDRESSES',
+    'traffic_ip_gb' => 'TRAFFIC_LIMIT_IP_GB',
+    'traffic_daily_gb' => 'TRAFFIC_LIMIT_DAILY_GB',
 ];
-const APP_SETTING_KEYS = ['site_title', 'privacy_email', 'default_lang', 'timezone', 'accent_color', 'rate_limit', 'redact_ip', 'retention_days'];
+const APP_SETTING_KEYS = ['site_title', 'privacy_email', 'default_lang', 'timezone', 'accent_color', 'rate_limit', 'redact_ip', 'retention_days', 'traffic_ip_gb', 'traffic_daily_gb', 'legacy_links'];
 const APP_LOGO_MAX_BYTES = 307200;
 const APP_MAX_SERVERS = 50;
 
@@ -53,8 +55,11 @@ function normalizeSetting(string $key, string $value): ?string
         case 'accent_color':
             return $value === '' || preg_match('/^#[0-9a-f]{6}$/i', $value) === 1 ? strtolower($value) : null;
         case 'rate_limit':
+        case 'traffic_ip_gb':
+        case 'traffic_daily_gb':
             return $value === '' || (ctype_digit($value) && strlen($value) <= 6) ? ($value === '' ? '' : (string) (int) $value) : null;
         case 'redact_ip':
+        case 'legacy_links':
             $value = strtolower($value);
             if (in_array($value, ['true', '1'], true)) {
                 return 'true';
@@ -122,7 +127,12 @@ function appSetting(string $key): string
         case 'redact_ip':
             return empty(loadTelemetrySettings()['redact_ip_addresses']) ? 'false' : 'true';
         case 'retention_days':
+        case 'traffic_daily_gb':
             return '0';
+        case 'traffic_ip_gb':
+            return '20'; // same as TRAFFIC_DEFAULT_IP_GB in backend/traffic_limit.php
+        case 'legacy_links':
+            return isObfuscationEnabled() ? 'true' : 'false';
     }
     return '';
 }
