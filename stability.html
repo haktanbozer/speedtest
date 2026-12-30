@@ -18,414 +18,37 @@
   <meta property="og:image" content="images/preview.jpg" />
   <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
   <link rel="alternate icon" href="favicon.ico" />
-  <script src="site.js?v=1"></script>
+  <script src="site.js?v=2"></script>
+  <script src="theme.js?v=1"></script>
+  <link rel="stylesheet" href="site.css?v=1" />
   <style>
-    :root {
-      --bg: #060a14;
-      --bg-glow-1: rgba(56, 189, 248, 0.11);
-      --bg-glow-2: rgba(52, 211, 153, 0.08);
-      --surface: rgba(15, 23, 42, 0.78);
-      --surface-solid: #0f172a;
-      --surface-elevated: rgba(30, 41, 59, 0.65);
-      --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(148, 163, 184, 0.28);
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --dl: #38bdf8;
-      --dl-soft: rgba(56, 189, 248, 0.16);
-      --ul: #34d399;
-      --ul-soft: rgba(52, 211, 153, 0.16);
-      --ping: #fbbf24;
-      --ping-soft: rgba(251, 191, 36, 0.16);
-      --danger: #f43f5e;
-      --danger-soft: rgba(244, 63, 94, 0.16);
-      --track: rgba(148, 163, 184, 0.15);
-      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    }
-
-    html[data-theme="light"] {
-      --bg: #f1f5f9;
-      --bg-glow-1: rgba(14, 165, 233, 0.12);
-      --bg-glow-2: rgba(16, 185, 129, 0.10);
-      --surface: rgba(255, 255, 255, 0.88);
-      --surface-solid: #ffffff;
-      --surface-elevated: rgba(241, 245, 249, 0.9);
-      --border: rgba(15, 23, 42, 0.10);
-      --border-strong: rgba(15, 23, 42, 0.18);
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --dl: #0369a1;
-      --dl-soft: rgba(2, 132, 199, 0.12);
-      --ul: #059669;
-      --ul-soft: rgba(5, 150, 105, 0.12);
-      --ping: #d97706;
-      --ping-soft: rgba(217, 119, 6, 0.12);
-      --danger: #e11d48;
-      --danger-soft: rgba(225, 29, 72, 0.12);
-      --track: rgba(15, 23, 42, 0.10);
-      --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
-    }
-
-    * { box-sizing: border-box; }
-
-    button, input, select { font-family: inherit; }
-
-    :focus-visible {
-      outline: 2px solid var(--dl);
-      outline-offset: 2px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; }
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 15% 15%, var(--bg-glow-1), transparent 42%),
-        radial-gradient(circle at 85% 20%, var(--bg-glow-2), transparent 42%);
-      color: var(--text);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .app-shell {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 1.4rem 1.25rem 3rem;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.65rem;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-    }
-
-    .brand-logo-wrap {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.5rem 0.7rem;
-      border-radius: 12px;
-      background: #0f172a;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-    }
-
-    .brand-logo-wrap img {
-      height: 17px;
-      width: auto;
-      display: block;
-    }
-
-    .brand-logo-wrap img.custom {
-      height: 30px;
-      max-width: 200px;
-      object-fit: contain;
-    }
-
-    .brand-text h1 {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .brand-text p {
-      margin: 0;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .controls-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-      flex-wrap: wrap;
-    }
-
-    .segmented {
-      display: inline-flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
-      backdrop-filter: blur(12px);
-    }
-
-    .segmented button {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.79rem;
-      font-weight: 600;
-      padding: 0.34rem 0.62rem;
-      border-radius: 7px;
-      cursor: pointer;
-    }
-
-    .segmented button.active {
-      background: var(--dl);
-      color: #060a14;
-    }
-
-    html[data-theme="light"] .segmented button.active {
-      color: #ffffff;
-    }
-
-    .icon-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 0.43rem 0.72rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.38rem;
-      backdrop-filter: blur(12px);
-    }
-
-    .icon-btn:hover {
-      border-color: var(--border-strong);
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 1.4rem;
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(16px);
-      margin-bottom: 1.25rem;
-    }
-
-    .config-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.9rem;
-      flex-wrap: wrap;
-    }
-
-    .select-group {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-    }
-
-    select {
-      background: var(--surface-elevated);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 0.55rem 0.8rem;
-      font-size: 0.86rem;
-      font-weight: 600;
-      outline: none;
-    }
-
-    .btn-group {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-    }
-
-    .primary-btn {
-      border: none;
-      border-radius: 12px;
-      padding: 0.62rem 1.35rem;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      background: linear-gradient(135deg, var(--dl), var(--dl-end, #0ea5e9));
-      color: #060a14;
-      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.25);
-    }
-
-    html[data-theme="light"] .primary-btn {
-      color: #ffffff;
-    }
-
-    .primary-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .primary-btn.running {
-      background: linear-gradient(135deg, var(--danger), #e11d48);
-      color: #ffffff;
-      box-shadow: 0 8px 22px rgba(244, 63, 94, 0.28);
-    }
-
-    .rating-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: 1rem;
-    }
-
-    .rating-pill {
-      font-size: 0.88rem;
-      font-weight: 700;
-      padding: 0.3rem 0.85rem;
-      border-radius: 999px;
-      background: var(--track);
-      color: var(--text-muted);
-    }
-
-    .rating-pill.great, .rating-pill.good {
-      background: var(--ul-soft);
-      color: var(--ul);
-    }
-
-    .rating-pill.poor {
-      background: var(--ping-soft);
-      color: var(--ping);
-    }
-
-    .rating-pill.bad {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 0.75rem;
-    }
-
-    @media (max-width: 960px) {
-      .stats-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-    }
-
-    @media (max-width: 560px) {
-      .stats-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    .stat-tile {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 0.85rem 0.9rem;
-    }
-
-    .stat-lbl {
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 0.3rem;
-    }
-
-    .stat-val {
-      font-size: 1.45rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
-    }
-
-    .stat-unit {
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-left: 0.2rem;
-    }
-
-    #pingChart {
-      width: 100%;
-      height: 290px;
-      display: block;
-      border-radius: 12px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-    }
-
-    .extra-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-top: 1rem;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-    }
-
-    .threshold-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-      font-weight: 600;
-    }
-
-    input[type="range"] {
-      accent-color: var(--dl);
-      width: 170px;
-    }
-
-    footer {
-      margin-top: 1.75rem;
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: center;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-    }
-
-    footer a {
-      color: var(--dl);
-      text-decoration: none;
-    }
-
-    footer a:hover {
-      text-decoration: underline;
-    }
+    .config-toolbar{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:18px 0 26px}
+    .select-group,.btn-group{display:flex;gap:10px;flex-wrap:wrap}
+    .config-toolbar .primary-btn{min-height:44px;padding:8px 28px;font-size:16px}
+    .overview{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 32px;flex-wrap:wrap;padding-bottom:20px}
+    .overview p{margin:0;font-size:20px}
+    .readout{font:600 clamp(80px,13vw,150px)/.92 var(--figures);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:6px 0 0 -.03em;white-space:nowrap}
+    .readout small{font:400 clamp(20px,2.4vw,28px) var(--sans);letter-spacing:0;color:var(--text-muted);margin-left:.4em}
+    #rating{font:600 32px/1.1 var(--figures)}
+    #pingChart{display:block;width:100%;height:clamp(220px,32vw,340px)}
+    .figures{grid-template-columns:repeat(6,1fr)}
+    .figures .fig-value{font-size:30px}
+    .extra-bar{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-top:18px}
+    .threshold-label{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}
+    input[type="range"]{accent-color:var(--dl);width:180px}
+    @media(max-width:760px){.figures{grid-template-columns:1fr 1fr}}
   </style>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-logo-wrap">
-          <img src="images/logo.svg" alt="LibreSpeed Logo" />
-        </div>
-        <div class="brand-text">
-          <h1 id="pageHeading">Kararlılık Testi</h1>
-          <p id="pageSub">Canlı Gecikme (Ping), Sapma (Jitter) ve Paket Kaybı İzleyici</p>
-        </div>
+        <div class="brand-logo-wrap"><img src="images/logo.svg" alt="LibreSpeed" /></div>
+        <h1 id="pageHeading">Kararlılık Testi</h1>
       </div>
-
       <div class="controls-bar">
-        <a href="./" class="icon-btn">⚡ <span id="navBackSpeed">Hız Testi'ne Dön</span></a>
-
-        <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()"></button>
-
+        <a href="./"><span id="navBackSpeed">Hız Testi</span></a>
+        <button type="button" class="text-btn" id="themeBtn" onclick="toggleTheme()"></button>
         <div class="segmented" role="group" id="langGroup" aria-label="Dil">
           <button type="button" id="langTr" class="active" onclick="setLanguage('tr')">TR</button>
           <button type="button" id="langEn" onclick="setLanguage('en')">EN</button>
@@ -434,88 +57,81 @@
     </header>
 
     <main>
-      <section class="card">
-        <div class="config-toolbar">
+      <section class="config-toolbar">
           <div class="select-group">
-            <select id="durationSelect" aria-label="Duration">
-              <option value="60" id="dur60">60 Saniye</option>
-              <option value="90" id="dur90">90 Saniye</option>
-              <option value="120" id="dur120">2 Dakika</option>
-              <option value="180" id="dur180">3 Dakika</option>
-              <option value="300" id="dur300">5 Dakika</option>
-            </select>
+          <select id="durationSelect" aria-label="Duration">
+            <option value="60" id="dur60">60 Saniye</option>
+            <option value="90" id="dur90">90 Saniye</option>
+            <option value="120" id="dur120">2 Dakika</option>
+            <option value="180" id="dur180">3 Dakika</option>
+            <option value="300" id="dur300">5 Dakika</option>
+          </select>
 
-            <select id="targetSelect" aria-label="Target" onchange="updateStartButtonState()">
-              <option value="" id="optLocal">Yerel Sunucu</option>
-              <option value="https://www.google.com/generate_204">Google</option>
-              <option value="https://www.cloudflare.com/cdn-cgi/trace">Cloudflare</option>
-              <option value="https://www.apple.com/library/test/success.html">Apple</option>
-            </select>
+          <select id="targetSelect" aria-label="Target" onchange="updateStartButtonState()">
+            <option value="" id="optLocal">Yerel Sunucu</option>
+            <option value="https://www.google.com/generate_204">Google</option>
+            <option value="https://www.cloudflare.com/cdn-cgi/trace">Cloudflare</option>
+            <option value="https://www.apple.com/library/test/success.html">Apple</option>
+          </select>
 
-            <select id="serverSelect" aria-label="Server" style="display:none;" onchange="onServerChange(this.value)"></select>
-          </div>
+          <select id="serverSelect" aria-label="Server" style="display:none;" onchange="onServerChange(this.value)"></select>
+        </div>
 
-          <div class="btn-group">
-            <button type="button" id="startBtn" class="primary-btn" onclick="startStop()" disabled>Başlat</button>
-            <button type="button" id="resetBtn" class="icon-btn" onclick="resetTest()">Sıfırla</button>
-          </div>
+        <div class="btn-group">
+          <button type="button" id="startBtn" class="primary-btn" onclick="startStop()" disabled>Başlat</button>
+          <button type="button" id="resetBtn" class="icon-btn" onclick="resetTest()">Sıfırla</button>
         </div>
       </section>
 
-      <section class="card">
-        <div class="rating-banner">
-          <strong id="lblMetricsHeading" style="font-size:0.92rem;">Anlık Hat Kalitesi ve İstatistikler</strong>
-          <span id="rating" class="rating-pill">—</span>
+      <section class="overview">
+        <div>
+          <p id="lblCur">Anlık</p>
+          <div class="readout"><span id="statCurrent">0.00</span><small>ms</small></div>
         </div>
+        <span id="rating" role="status"></span>
+      </section>
 
-        <div class="stats-grid">
-          <div class="stat-tile">
-            <div class="stat-lbl" id="lblCur">Anlık</div>
-            <div><span class="stat-val" id="statCurrent" style="color:var(--dl)">—</span><span class="stat-unit">ms</span></div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-lbl" id="lblAvg">Ortalama</div>
-            <div><span class="stat-val" id="statAvg" style="color:var(--dl)">—</span><span class="stat-unit">ms</span></div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-lbl" id="lblJit">Sapma (Jitter)</div>
-            <div><span class="stat-val" id="statJitter" style="color:var(--ping)">—</span><span class="stat-unit">ms</span></div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-lbl" id="lblMin">En Düşük</div>
-            <div><span class="stat-val" id="statMin" style="color:var(--ul)">—</span><span class="stat-unit">ms</span></div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-lbl" id="lblMax">En Yüksek</div>
-            <div><span class="stat-val" id="statMax">—</span><span class="stat-unit">ms</span></div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-lbl" id="lblLoss">Kayıp İstek</div>
-            <div><span class="stat-val" id="statLoss">—</span><span class="stat-unit">%</span></div>
-          </div>
-          <div class="stat-tile">
-            <div class="stat-lbl" id="lblElapsed">Geçen Süre</div>
-            <div><span class="stat-val" id="statElapsed">00:00</span></div>
-          </div>
+      <canvas id="pingChart" role="img" aria-label="Ping"></canvas>
+
+      <section class="figures">
+        <div>
+          <div class="fig-label"><span id="lblAvg">Ortalama</span></div>
+          <div class="fig-value"><span id="statAvg">—</span> <small>ms</small></div>
+        </div>
+        <div>
+          <div class="fig-label"><span id="lblJit">Sapma (Jitter)</span></div>
+          <div class="fig-value"><span id="statJitter">—</span> <small>ms</small></div>
+        </div>
+        <div>
+          <div class="fig-label"><span id="lblMin">En Düşük</span></div>
+          <div class="fig-value"><span id="statMin">—</span> <small>ms</small></div>
+        </div>
+        <div>
+          <div class="fig-label"><span id="lblMax">En Yüksek</span></div>
+          <div class="fig-value"><span id="statMax">—</span> <small>ms</small></div>
+        </div>
+        <div>
+          <div class="fig-label"><span id="lblLoss">Kayıp İstek</span></div>
+          <div class="fig-value"><span id="statLoss">—</span> <small>%</small></div>
+        </div>
+        <div>
+          <div class="fig-label"><span id="lblElapsed">Geçen Süre</span></div>
+          <div class="fig-value"><span id="statElapsed">00:00</span></div>
         </div>
       </section>
 
-      <section class="card">
-        <canvas id="pingChart"></canvas>
-        <div class="extra-bar">
-          <label class="threshold-label">
-            <span id="lblAlertThreshold">Sesli Uyarı Eşiği:</span>
-            <input type="range" id="alertThreshold" min="0" max="500" step="10" value="0" oninput="updateThreshold(this.value)" />
-            <span id="thresholdValue">Kapalı</span>
-          </label>
-          <button type="button" class="icon-btn" id="downloadCsvBtn" onclick="downloadCsv()">📥 <span id="lblCsvBtn">CSV İndir</span></button>
-        </div>
-      </section>
+      <div class="extra-bar">
+        <label class="threshold-label">
+          <span id="lblAlertThreshold">Sesli Uyarı Eşiği:</span>
+          <input type="range" id="alertThreshold" min="0" max="500" step="10" value="0" oninput="updateThreshold(this.value)" />
+          <span id="thresholdValue">Kapalı</span>
+        </label>
+        <button type="button" class="icon-btn" id="downloadCsvBtn" onclick="downloadCsv()"><span id="lblCsvBtn">CSV İndir</span></button>
+      </div>
     </main>
 
     <footer>
       <a href="./" id="footerSpeedLink">Hız Testi</a>
-      <span>·</span>
       <a href="https://github.com/haktanbozer/speedtest" target="_blank" rel="noopener noreferrer" id="footerSourceLink">Kaynak Kodu</a>
     </footer>
   </div>
@@ -525,10 +141,9 @@
       tr: {
         docTitle: "Kararlılık Testi | Ping & Paket Kaybı Analizi",
         pageHeading: "Kararlılık Testi",
-        pageSub: "Canlı Gecikme (Ping), Sapma (Jitter) ve Paket Kaybı İzleyici",
         navBackSpeed: "Hız Testi'ne Dön",
-        themeDark: "🌙 Koyu",
-        themeLight: "☀️ Açık",
+        themeDark: "Koyu",
+        themeLight: "Açık",
         dur60: "60 Saniye",
         dur90: "90 Saniye",
         dur120: "2 Dakika",
@@ -544,7 +159,6 @@
         ariaTarget: "Hedef",
         ariaServer: "Sunucu",
         btnReset: "Sıfırla",
-        metricsHeading: "Anlık Hat Kalitesi ve İstatistikler",
         lblCur: "Anlık",
         lblAvg: "Ortalama",
         lblJit: "Sapma (Jitter)",
@@ -565,10 +179,9 @@
       en: {
         docTitle: "Stability Test | Ping & Packet Loss Monitor",
         pageHeading: "Stability Test",
-        pageSub: "Real-Time Latency (Ping), Jitter & Packet Loss Monitor",
         navBackSpeed: "Back to Speedtest",
-        themeDark: "🌙 Dark",
-        themeLight: "☀️ Light",
+        themeDark: "Dark",
+        themeLight: "Light",
         dur60: "60 Seconds",
         dur90: "90 Seconds",
         dur120: "2 Minutes",
@@ -584,7 +197,6 @@
         ariaTarget: "Target",
         ariaServer: "Server",
         btnReset: "Reset",
-        metricsHeading: "Real-Time Line Quality & Statistics",
         lblCur: "Current",
         lblAvg: "Average",
         lblJit: "Jitter",
@@ -619,7 +231,7 @@
     }
 
     let currentLang = detectLanguage();
-    let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) === "light" ? "light" : "dark";
+    let currentTheme = document.documentElement.getAttribute("data-theme");
 
     let serverList = [];
     let selectedServer = null;
@@ -671,7 +283,6 @@
     function applyTranslations() {
       document.title = t("docTitle") + (SITE.title() ? " | " + SITE.title() : "");
       I("pageHeading").textContent = t("pageHeading");
-      I("pageSub").textContent = t("pageSub");
       I("navBackSpeed").textContent = t("navBackSpeed");
       I("themeBtn").textContent = currentTheme === "dark" ? t("themeLight") : t("themeDark");
       I("dur60").textContent = t("dur60");
@@ -685,7 +296,6 @@
       I("durationSelect").setAttribute("aria-label", t("ariaDuration"));
       I("targetSelect").setAttribute("aria-label", t("ariaTarget"));
       I("serverSelect").setAttribute("aria-label", t("ariaServer"));
-      I("lblMetricsHeading").textContent = t("metricsHeading");
       I("lblCur").textContent = t("lblCur");
       I("lblAvg").textContent = t("lblAvg");
       I("lblJit").textContent = t("lblJit");
@@ -915,15 +525,15 @@
     }
 
     function resetMetricsUI() {
-      I("statCurrent").textContent = "—";
+      I("statCurrent").textContent = "0.00";
       I("statAvg").textContent = "—";
       I("statMin").textContent = "—";
       I("statMax").textContent = "—";
       I("statJitter").textContent = "—";
       I("statLoss").textContent = "—";
       I("statElapsed").textContent = "00:00";
-      I("rating").textContent = "—";
-      I("rating").className = "rating-pill";
+      I("rating").textContent = "";
+      I("rating").className = "";
     }
 
     function fmt(v) {
@@ -941,11 +551,11 @@
     }
 
     function getRating(avg, jit, loss) {
-      if (avg <= 0) return { text: "—", cls: "rating-pill" };
-      if (avg < 30 && jit < 5 && loss < 0.5) return { text: t("rateGreat"), cls: "rating-pill great" };
-      if (avg < 60 && jit < 15 && loss < 2) return { text: t("rateGood"), cls: "rating-pill good" };
-      if (avg < 100 && jit < 30 && loss < 5) return { text: t("ratePoor"), cls: "rating-pill poor" };
-      return { text: t("rateBad"), cls: "rating-pill bad" };
+      if (avg <= 0) return { text: "", cls: "" };
+      if (avg < 30 && jit < 5 && loss < 0.5) return { text: t("rateGreat"), cls: "good" };
+      if (avg < 60 && jit < 15 && loss < 2) return { text: t("rateGood"), cls: "good" };
+      if (avg < 100 && jit < 30 && loss < 5) return { text: t("ratePoor"), cls: "fair" };
+      return { text: t("rateBad"), cls: "bad" };
     }
 
     function updateUI() {
@@ -990,8 +600,8 @@
         ctx.clearRect(0, 0, cw, ch);
       }
 
-      const padL = 48 * dp;
-      const padR = 16 * dp;
+      const padL = 54 * dp;
+      const padR = 20 * dp;
       const padT = 16 * dp;
       const padB = 30 * dp;
       const plotW = cw - padL - padR;
@@ -1000,7 +610,7 @@
       const styles = getComputedStyle(document.documentElement);
       const lineColor = styles.getPropertyValue("--dl").trim() || "#38bdf8";
       const fillColor = styles.getPropertyValue("--dl-soft").trim() || "rgba(56,189,248,0.16)";
-      const gridColor = styles.getPropertyValue("--border").trim() || "rgba(148,163,184,0.18)";
+      const gridColor = styles.getPropertyValue("--rule").trim() || "rgba(148,163,184,0.18)";
       const textColor = styles.getPropertyValue("--text-muted").trim() || "#94a3b8";
       const lostColor = styles.getPropertyValue("--danger").trim() || "#f43f5e";
 
@@ -1024,7 +634,7 @@
       }
       yMax = Math.ceil((yMax * 1.2) / 10) * 10;
 
-      ctx.font = (11 * dp) + "px system-ui, sans-serif";
+      ctx.font = (14 * dp) + "px Barlow, 'Segoe UI', sans-serif";
       ctx.textBaseline = "middle";
       ctx.strokeStyle = gridColor;
       ctx.lineWidth = dp;
@@ -1188,7 +798,6 @@
     window.addEventListener("resize", drawChart);
 
     (function init() {
-      document.documentElement.setAttribute("data-theme", currentTheme);
       SITE.applyLook();
       setLanguage(currentLang, false);
       discoverServers();

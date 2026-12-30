@@ -32,8 +32,8 @@ async function install(env = {}) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "st_wizard_"));
   const site = path.join(base, "public_html");
   fs.mkdirSync(site);
-  for (const name of ["admin", "backend", "images", "results"]) fs.cpSync(path.join(ROOT, name), path.join(site, name), { recursive: true });
-  for (const name of fs.readdirSync(ROOT)) if (/\.(html|js|json|php|ico)$/.test(name)) fs.copyFileSync(path.join(ROOT, name), path.join(site, name));
+  for (const name of ["admin", "backend", "fonts", "images", "results"]) fs.cpSync(path.join(ROOT, name), path.join(site, name), { recursive: true });
+  for (const name of fs.readdirSync(ROOT)) if (/\.(html|js|css|json|php|ico)$/.test(name)) fs.copyFileSync(path.join(ROOT, name), path.join(site, name));
   for (const name of ["setup_key.php", "telemetry_settings.local.php", "idObfuscation_salt.php"]) fs.rmSync(path.join(site, "results", name), { force: true });
   const port = await freePort();
   const clean = { ...process.env };
@@ -92,7 +92,7 @@ const apps = [];
 try {
   const app = await install();
   apps.push(app);
-  const context = await browser.newContext({ locale: "tr-TR", viewport: { width: 1100, height: 850 } });
+  const context = await browser.newContext({ locale: "tr-TR", colorScheme: "dark", viewport: { width: 1100, height: 850 } });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

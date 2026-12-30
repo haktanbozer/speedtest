@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const TYPES = { ".js": "text/javascript", ".svg": "image/svg+xml", ".html": "text/html", ".json": "application/json" };
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".html": "text/html", ".json": "application/json" };
 let serversUp = false;
 let trafficLimit = false;
 

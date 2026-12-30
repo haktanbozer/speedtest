@@ -21,834 +21,39 @@
   <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
   <link rel="alternate icon" href="favicon.ico" />
   <!-- ENV_CONFIG -->
-  <script src="site.js?v=1"></script>
+  <script src="site.js?v=2"></script>
   <script src="speedtest.js?v=2.5"></script>
+  <script src="theme.js?v=1"></script>
+  <link rel="stylesheet" href="site.css?v=1" />
   <style>
-    :root {
-      --bg: #060a14;
-      --bg-glow-1: rgba(56, 189, 248, 0.11);
-      --bg-glow-2: rgba(52, 211, 153, 0.08);
-      --surface: rgba(15, 23, 42, 0.78);
-      --surface-solid: #0f172a;
-      --surface-elevated: rgba(30, 41, 59, 0.65);
-      --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(148, 163, 184, 0.28);
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --dl: #38bdf8;
-      --dl-soft: rgba(56, 189, 248, 0.16);
-      --ul: #34d399;
-      --ul-soft: rgba(52, 211, 153, 0.16);
-      --ping: #fbbf24;
-      --ping-soft: rgba(251, 191, 36, 0.16);
-      --danger: #f43f5e;
-      --danger-soft: rgba(244, 63, 94, 0.16);
-      --track: rgba(148, 163, 184, 0.15);
-      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-    }
-
-    html[data-theme="light"] {
-      --bg: #f1f5f9;
-      --bg-glow-1: rgba(14, 165, 233, 0.12);
-      --bg-glow-2: rgba(16, 185, 129, 0.10);
-      --surface: rgba(255, 255, 255, 0.88);
-      --surface-solid: #ffffff;
-      --surface-elevated: rgba(241, 245, 249, 0.9);
-      --border: rgba(15, 23, 42, 0.10);
-      --border-strong: rgba(15, 23, 42, 0.18);
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --dl: #0369a1;
-      --dl-soft: rgba(2, 132, 199, 0.12);
-      --ul: #059669;
-      --ul-soft: rgba(5, 150, 105, 0.12);
-      --ping: #d97706;
-      --ping-soft: rgba(217, 119, 6, 0.12);
-      --danger: #e11d48;
-      --danger-soft: rgba(225, 29, 72, 0.12);
-      --track: rgba(15, 23, 42, 0.10);
-      --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
-    }
-
-    * { box-sizing: border-box; }
-
-    button, input, select { font-family: inherit; }
-
-    :focus-visible {
-      outline: 2px solid var(--dl);
-      outline-offset: 2px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; }
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 15% 15%, var(--bg-glow-1), transparent 42%),
-        radial-gradient(circle at 85% 20%, var(--bg-glow-2), transparent 42%);
-      color: var(--text);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .app-shell {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 1.4rem 1.25rem 3rem;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.65rem;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-    }
-
-    .brand-logo-wrap {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.5rem 0.7rem;
-      border-radius: 12px;
-      background: #0f172a;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-    }
-
-    .brand-logo-wrap img {
-      height: 17px;
-      width: auto;
-      display: block;
-    }
-
-    .brand-logo-wrap img.custom {
-      height: 30px;
-      max-width: 200px;
-      object-fit: contain;
-    }
-
-    .brand-text h1 {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .brand-text p {
-      margin: 0;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .controls-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-      flex-wrap: wrap;
-    }
-
-    .segmented {
-      display: inline-flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
-      backdrop-filter: blur(12px);
-    }
-
-    .segmented button {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.79rem;
-      font-weight: 600;
-      padding: 0.34rem 0.62rem;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .segmented button.active {
-      background: var(--dl);
-      color: #060a14;
-    }
-
-    html[data-theme="light"] .segmented button.active {
-      color: #ffffff;
-    }
-
-    .icon-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 0.43rem 0.72rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.38rem;
-      transition: border-color 0.18s ease, transform 0.15s ease;
-      backdrop-filter: blur(12px);
-    }
-
-    .icon-btn:hover {
-      border-color: var(--border-strong);
-    }
-
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 380px 1fr;
-      gap: 1.25rem;
-      align-items: stretch;
-    }
-
-    @media (max-width: 880px) {
-      .hero-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 1.4rem;
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(16px);
-    }
-
-    .gauge-panel {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      text-align: center;
-    }
-
-    .phase-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 0.32rem 0.8rem;
-      border-radius: 999px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-
-    .phase-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-
-    .phase-pill[data-phase="dl"] {
-      color: var(--dl);
-      border-color: var(--dl);
-      background: var(--dl-soft);
-    }
-    .phase-pill[data-phase="dl"] .phase-dot {
-      background: var(--dl);
-      box-shadow: 0 0 10px var(--dl);
-    }
-
-    .phase-pill[data-phase="ul"] {
-      color: var(--ul);
-      border-color: var(--ul);
-      background: var(--ul-soft);
-    }
-    .phase-pill[data-phase="ul"] .phase-dot {
-      background: var(--ul);
-      box-shadow: 0 0 10px var(--ul);
-    }
-
-    .phase-pill[data-phase="ping"] {
-      color: var(--ping);
-      border-color: var(--ping);
-      background: var(--ping-soft);
-    }
-    .phase-pill[data-phase="ping"] .phase-dot {
-      background: var(--ping);
-    }
-
-    .phase-pill[data-phase="error"] {
-      color: var(--danger);
-      border-color: var(--danger);
-      background: var(--danger-soft);
-    }
-    .phase-pill[data-phase="error"] .phase-dot {
-      background: var(--danger);
-    }
-
-    .gauge-wrap {
-      position: relative;
-      width: 270px;
-      max-width: 100%;
-      height: 215px;
-      margin: 0.5rem auto 0.3rem;
-    }
-
-    #mainGauge {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .gauge-Readout {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding-top: 1.5rem;
-      pointer-events: none;
-    }
-
-    .gauge-value {
-      font-size: 2.85rem;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.05;
-    }
-
-    .gauge-unit {
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-top: 0.25rem;
-    }
-
-    .server-select-wrap {
-      width: 100%;
-      margin-top: 0.45rem;
-      display: none;
-    }
-
-    .server-select-wrap.visible {
-      display: block;
-    }
-
-    .server-select {
-      width: 100%;
-      background: var(--surface-elevated);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.45rem 0.7rem;
-      font-size: 0.82rem;
-      font-weight: 600;
-    }
-
-    .privacy-consent-note {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      margin: 0.45rem 0 0;
-      display: none;
-    }
-
-    .privacy-consent-note.visible {
-      display: block;
-    }
-
-    .privacy-consent-note button {
-      background: none;
-      border: none;
-      color: var(--dl);
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 0;
-      cursor: pointer;
-      text-decoration: underline;
-    }
-
-    .action-row {
-      width: 100%;
-      display: flex;
-      gap: 0.55rem;
-      margin-top: 0.7rem;
-    }
-
-    .primary-btn {
-      flex: 1;
-      border: none;
-      border-radius: 14px;
-      padding: 0.88rem 1.1rem;
-      font-size: 0.96rem;
-      font-weight: 700;
-      cursor: pointer;
-      background: linear-gradient(135deg, var(--dl), var(--dl-end, #0ea5e9));
-      color: #060a14;
-      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.28);
-      transition: transform 0.15s ease, box-shadow 0.2s ease;
-    }
-
-    html[data-theme="light"] .primary-btn {
-      color: #ffffff;
-    }
-
-    .primary-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 14px 30px rgba(56, 189, 248, 0.36);
-    }
-
-    .primary-btn.running {
-      background: linear-gradient(135deg, var(--danger), #e11d48);
-      color: #ffffff;
-      box-shadow: 0 10px 26px rgba(244, 63, 94, 0.28);
-    }
-
-    .share-btn-row {
-      width: 100%;
-      margin-top: 0.55rem;
-      display: none;
-    }
-
-    .share-btn-row.visible {
-      display: block;
-    }
-
-    .share-open-btn {
-      width: 100%;
-      justify-content: center;
-      padding: 0.58rem 0.9rem;
-      border-color: var(--ul);
-      color: var(--ul);
-      background: var(--ul-soft);
-    }
-
-    .metrics-column {
-      display: flex;
-      flex-direction: column;
-      gap: 1.1rem;
-      justify-content: space-between;
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.9rem;
-    }
-
-    @media (max-width: 520px) {
-      .metrics-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .metric-box {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1rem 1.15rem;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .metric-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 0.4rem;
-    }
-
-    .metric-badge {
-      font-size: 0.72rem;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      font-weight: 600;
-      background: var(--track);
-      color: var(--text-muted);
-    }
-
-    .metric-main {
-      display: flex;
-      align-items: baseline;
-      gap: 0.4rem;
-    }
-
-    .metric-num {
-      font-size: 1.85rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .metric-box.dl .metric-num { color: var(--dl); }
-    .metric-box.ul .metric-num { color: var(--ul); }
-    .metric-box.ping .metric-num,
-    .metric-box.jitter .metric-num { color: var(--ping); }
-
-    .metric-unit-sm {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .metric-sub {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      margin-top: 0.3rem;
-      min-height: 1.1rem;
-    }
-
-    .progress-track {
-      height: 4px;
-      width: 100%;
-      background: var(--track);
-      border-radius: 999px;
-      margin-top: 0.6rem;
-      overflow: hidden;
-    }
-
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      transition: width 0.18s linear;
-    }
-
-    .metric-box.dl .progress-bar { background: var(--dl); }
-    .metric-box.ul .progress-bar { background: var(--ul); }
-    .metric-box.ping .progress-bar,
-    .metric-box.jitter .progress-bar { background: var(--ping); }
-
-    .chart-box {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 0.9rem 1.1rem;
-    }
-
-    .chart-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 0.5rem;
-    }
-
-    .legend {
-      display: flex;
-      gap: 0.9rem;
-      font-size: 0.76rem;
-      font-weight: 600;
-    }
-
-    .legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-
-    .dot-dl, .dot-ul {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-    .dot-dl { background: var(--dl); }
-    .dot-ul { background: var(--ul); }
-
-    #waveCanvas {
-      width: 100%;
-      height: 84px;
-      display: block;
-    }
-
-    .lower-grid {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 1.25rem;
-      margin-top: 1.25rem;
-    }
-
-    @media (max-width: 880px) {
-      .lower-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .section-title {
-      margin: 0 0 0.85rem;
-      font-size: 0.92rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-
-    .quality-list {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.7rem;
-    }
-
-    @media (max-width: 520px) {
-      .quality-list {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .quality-item {
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 0.8rem;
-      text-align: center;
-    }
-
-    .quality-name {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-weight: 600;
-      margin-bottom: 0.35rem;
-    }
-
-    .quality-grade {
-      font-size: 0.86rem;
-      font-weight: 700;
-      padding: 0.2rem 0.55rem;
-      border-radius: 999px;
-      display: inline-block;
-      background: var(--track);
-      color: var(--text-muted);
-    }
-
-    .quality-grade.good {
-      background: var(--ul-soft);
-      color: var(--ul);
-    }
-
-    .quality-grade.fair {
-      background: var(--ping-soft);
-      color: var(--ping);
-    }
-
-    .quality-grade.poor {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    .net-info-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 0.85rem 1rem;
-      flex-wrap: wrap;
-    }
-
-    .ip-text {
-      font-size: 0.88rem;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      word-break: break-all;
-    }
-
-    .ip-text.masked {
-      filter: blur(5px);
-      user-select: none;
-    }
-
-    .history-card {
-      margin-top: 1.25rem;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.85rem;
-    }
-
-    th, td {
-      padding: 0.65rem 0.75rem;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      font-variant-numeric: tabular-nums;
-    }
-
-    th {
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .empty-history {
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      margin: 0.4rem 0 0;
-    }
-
-    /* Modals */
-    dialog.modern-modal {
-      background: var(--surface-solid);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 20px;
-      padding: 1.5rem;
-      max-width: 560px;
-      width: calc(100% - 2rem);
-      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
-    }
-
-    dialog.modern-modal::backdrop {
-      background: rgba(2, 6, 23, 0.72);
-      backdrop-filter: blur(5px);
-    }
-
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 1rem;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 0.75rem;
-    }
-
-    .modal-head h3 {
-      margin: 0;
-      font-size: 1.1rem;
-    }
-
-    .modal-body {
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      max-height: 68vh;
-      overflow-y: auto;
-    }
-
-    .modal-body h4 {
-      color: var(--text);
-      margin: 1rem 0 0.35rem;
-      font-size: 0.94rem;
-    }
-
-    .modal-body ul {
-      padding-left: 1.25rem;
-      margin: 0.4rem 0;
-    }
-
-    .modal-body a {
-      color: var(--dl);
-    }
-
-    .share-img-preview {
-      width: 100%;
-      height: auto;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      display: block;
-      margin-bottom: 0.85rem;
-      background: #0f172a;
-    }
-
-    .share-url-input {
-      width: 100%;
-      padding: 0.6rem 0.8rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.84rem;
-      margin-bottom: 0.75rem;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 1.5rem;
-      right: 1.5rem;
-      background: var(--surface-solid);
-      color: var(--text);
-      border: 1px solid var(--dl);
-      padding: 0.65rem 1rem;
-      border-radius: 12px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      box-shadow: var(--shadow);
-      opacity: 0;
-      transform: translateY(10px);
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 100;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    footer {
-      margin-top: 2rem;
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-    }
-
-    footer a, footer button.link-btn {
-      color: var(--dl);
-      text-decoration: none;
-      background: none;
-      border: none;
-      font-size: 0.8rem;
-      cursor: pointer;
-      padding: 0;
-      font-family: inherit;
-    }
-
-    @media (max-width: 520px) {
-      .topbar { gap: 0.7rem; margin-bottom: 1rem; }
-      .brand-text p, #navStabilityLbl { display: none; }
-      .controls-bar { gap: 0.35rem; }
-      #modeGroup { order: 1; } /* widest group last, so the rest fits on one row */
-      .controls-bar .icon-btn { padding: 0.43rem 0.55rem; }
-      .segmented button { padding: 0.34rem 0.5rem; }
-      .gauge-panel { padding: 1rem; }
-      .gauge-wrap { height: 185px; margin-top: 0; }
-    }
-
-    footer a:hover, footer button.link-btn:hover {
-      text-decoration: underline;
+    .test{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 48px;align-items:end;padding:18px 0 22px}
+    .phase{margin:0;font-size:20px}
+    .phase[data-phase="error"]{color:var(--danger)}
+    .readout{font:600 clamp(96px,17vw,200px)/.92 var(--figures);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:6px 0 0 -.03em;white-space:nowrap}
+    .readout small{font:400 clamp(20px,2.4vw,28px) var(--sans);letter-spacing:0;color:var(--text-muted);margin-left:.4em}
+    .readout-of{margin:6px 0 0;color:var(--text-muted);min-height:24px}
+    .actions{display:grid;gap:10px}
+    .options{display:flex;justify-content:space-between;gap:0 20px;flex-wrap:wrap}
+    .server-select-wrap,.share-btn-row,.privacy-consent-note{display:none}
+    .server-select-wrap.visible,.privacy-consent-note.visible{display:block}
+    .share-btn-row.visible{display:grid}
+    .server-select{width:100%}
+    .privacy-consent-note{margin:0;font-size:14px;color:var(--text-muted)}
+    .privacy-consent-note button{background:none;border:0;padding:0;font-size:14px;cursor:pointer;text-decoration:underline;color:var(--text)}
+    #trace{display:block;width:100%;height:clamp(200px,30vw,320px)}
+    .lower{display:grid;grid-template-columns:3fr 2fr;gap:0 48px}
+    .uses{margin:0}
+    .uses div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule)}
+    .uses dt{color:var(--text)}.uses dd{margin:0;font-weight:600}
+    .ip-text{margin:10px 0;font-size:18px;overflow-wrap:anywhere}
+    .ip-text.masked{filter:blur(6px);user-select:none}
+    .empty-history{color:var(--text-muted);margin:10px 0}
+    .share-img-preview{display:block;width:100%;height:auto;margin-bottom:12px;background:#141516}
+    .share-url-input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);margin-bottom:12px}
+    @media(max-width:760px){
+      .test{grid-template-columns:minmax(0,1fr);gap:14px;padding:10px 0 14px}
+      .phase{font-size:18px}.readout-of{min-height:0}
+      .lower{grid-template-columns:minmax(0,1fr)}
     }
   </style>
 </head>
@@ -856,30 +61,12 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-logo-wrap">
-          <img src="images/logo.svg" alt="LibreSpeed Logo" />
-        </div>
-        <div class="brand-text">
-          <h1 id="appTitle">Hız Testi</h1>
-          <p id="appSubtitle">İnternet bağlantı hızınızı kolayca ölçün</p>
-        </div>
+        <div class="brand-logo-wrap"><img src="images/logo.svg" alt="LibreSpeed" /></div>
+        <h1 id="appTitle">Hız Testi</h1>
       </div>
-
       <div class="controls-bar">
-        <a href="stability.html" class="icon-btn" id="navStabilityBtn">📈 <span id="navStabilityLbl">Kararlılık Testi</span></a>
-
-        <div class="segmented" role="group" id="unitGroup" aria-label="Hız birimi">
-          <button type="button" id="unitMbps" class="active" onclick="setUnit('Mbps')">Mbps</button>
-          <button type="button" id="unitMBs" onclick="setUnit('MB/s')">MB/s</button>
-        </div>
-
-        <div class="segmented" role="group" id="modeGroup" aria-label="Akış modu">
-          <button type="button" id="modeMulti" class="active" onclick="setStreamMode('multi')"></button>
-          <button type="button" id="modeSingle" onclick="setStreamMode('single')"></button>
-        </div>
-
-        <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()"></button>
-
+        <a href="stability.html" id="navStabilityBtn"><span id="navStabilityLbl">Kararlılık Testi</span></a>
+        <button type="button" class="text-btn" id="themeBtn" onclick="toggleTheme()"></button>
         <div class="segmented" role="group" id="langGroup" aria-label="Dil">
           <button type="button" id="langTr" class="active" onclick="setLanguage('tr')">TR</button>
           <button type="button" id="langEn" onclick="setLanguage('en')">EN</button>
@@ -888,148 +75,88 @@
     </header>
 
     <main>
-      <section class="hero-grid">
-        <div class="card gauge-panel">
-          <div class="phase-pill" id="phasePill" data-phase="idle" role="status" aria-live="polite">
-            <span class="phase-dot"></span>
-            <span id="phaseText">Hazır</span>
+      <section class="test">
+        <div>
+          <p class="phase" id="phasePill" data-phase="idle" role="status" aria-live="polite"><span id="phaseText">Hazır</span></p>
+          <div class="readout"><span id="readoutValue">0.00</span><small id="readoutUnit">Mbps</small></div>
+          <p class="readout-of" id="readoutOf"></p>
+        </div>
+        <div class="actions">
+          <button type="button" id="startStopBtn" class="primary-btn" onclick="startStop()">Testi Başlat</button>
+          <div class="share-btn-row" id="shareArea">
+            <button type="button" class="icon-btn" onclick="openShareModal()"><span id="btnShareOpenLbl">Sonuçları Paylaş</span></button>
           </div>
-
-          <div class="gauge-wrap">
-            <canvas id="mainGauge"></canvas>
-            <div class="gauge-Readout">
-              <div class="gauge-value" id="gaugeValue">0.00</div>
-              <div class="gauge-unit" id="gaugeUnit">Mbps</div>
-            </div>
-          </div>
-
           <div class="server-select-wrap" id="serverSelectWrap">
             <select id="serverSelect" class="server-select" aria-label="Test sunucusu" onchange="onManualServerChange(this.value)"></select>
           </div>
-
+          <div class="options">
+            <div class="segmented" role="group" id="modeGroup" aria-label="Akış modu">
+              <button type="button" id="modeMulti" class="active" onclick="setStreamMode('multi')"></button>
+              <button type="button" id="modeSingle" onclick="setStreamMode('single')"></button>
+            </div>
+            <div class="segmented" role="group" id="unitGroup" aria-label="Hız birimi">
+              <button type="button" id="unitMbps" class="active" onclick="setUnit('Mbps')">Mbps</button>
+              <button type="button" id="unitMBs" onclick="setUnit('MB/s')">MB/s</button>
+            </div>
+          </div>
           <p class="privacy-consent-note" id="privacyConsentNote">
-            <span id="privacyConsentTxt">Başlatarak gizlilik politikasını kabul etmiş olursunuz:</span>
+            <span id="privacyConsentTxt">Başlatarak gizlilik politikasını kabul edersiniz:</span>
             <button type="button" onclick="openPrivacyModal()" id="privacyConsentBtn">Gizlilik Politikası</button>
           </p>
-
-          <div class="action-row">
-            <button type="button" id="startStopBtn" class="primary-btn" onclick="startStop()">
-              Testi Başlat
-            </button>
-            <button type="button" id="copyBtn" class="icon-btn" onclick="copyResultSummary()" title="Kopyala" aria-label="Kopyala">
-              📋 <span id="copyBtnLabel">Kopyala</span>
-            </button>
-          </div>
-
-          <div class="share-btn-row" id="shareArea">
-            <button type="button" class="icon-btn share-open-btn" onclick="openShareModal()">
-              🖼️ <span id="btnShareOpenLbl">Sonuçları Paylaş</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="card metrics-column">
-          <div class="metrics-grid">
-            <div class="metric-box dl">
-              <div class="metric-header">
-                <span id="lblDownload">İndirme</span>
-                <span class="metric-badge" id="dlBadge">—</span>
-              </div>
-              <div class="metric-main">
-                <span class="metric-num" id="dlText">0.00</span>
-                <span class="metric-unit-sm speed-unit-lbl">Mbps</span>
-              </div>
-              <div class="metric-sub" id="dlPeakText">Tepe: —</div>
-              <div class="progress-track"><div class="progress-bar" id="dlBar"></div></div>
-            </div>
-
-            <div class="metric-box ul">
-              <div class="metric-header">
-                <span id="lblUpload">Yükleme</span>
-                <span class="metric-badge" id="ulBadge">—</span>
-              </div>
-              <div class="metric-main">
-                <span class="metric-num" id="ulText">0.00</span>
-                <span class="metric-unit-sm speed-unit-lbl">Mbps</span>
-              </div>
-              <div class="metric-sub" id="ulPeakText">Tepe: —</div>
-              <div class="progress-track"><div class="progress-bar" id="ulBar"></div></div>
-            </div>
-
-            <div class="metric-box ping">
-              <div class="metric-header">
-                <span id="lblPing">Gecikme (Ping)</span>
-                <span class="metric-badge" id="pingBadge">—</span>
-              </div>
-              <div class="metric-main">
-                <span class="metric-num" id="pingText">0.00</span>
-                <span class="metric-unit-sm">ms</span>
-              </div>
-              <div class="metric-sub" id="pingSubText">Sunucu yanıt süresi</div>
-              <div class="progress-track"><div class="progress-bar" id="pingBar"></div></div>
-            </div>
-
-            <div class="metric-box jitter">
-              <div class="metric-header">
-                <span id="lblJitter">Sapma (Jitter)</span>
-                <span class="metric-badge" id="jitterBadge">—</span>
-              </div>
-              <div class="metric-main">
-                <span class="metric-num" id="jitText">0.00</span>
-                <span class="metric-unit-sm">ms</span>
-              </div>
-              <div class="metric-sub" id="jitterSubText">Bağlantı kararlılığı</div>
-              <div class="progress-track"><div class="progress-bar" id="jitBar"></div></div>
-            </div>
-          </div>
-
-          <div class="chart-box">
-            <div class="chart-header">
-              <span id="lblLiveChart">Canlı Hız Grafiği</span>
-              <div class="legend">
-                <span><i class="dot-dl"></i> <b id="legDl">İndirme</b></span>
-                <span><i class="dot-ul"></i> <b id="legUl">Yükleme</b></span>
-              </div>
-            </div>
-            <canvas id="waveCanvas"></canvas>
-          </div>
         </div>
       </section>
 
-      <section class="lower-grid">
-        <div class="card">
-          <h2 class="section-title" id="lblQualityTitle">Bağlantı Kalitesi Değerlendirmesi</h2>
-          <div class="quality-list">
-            <div class="quality-item">
-              <div class="quality-name" id="qStreamLbl">4K Video & Yayın</div>
-              <span class="quality-grade" id="qStreamVal">—</span>
-            </div>
-            <div class="quality-item">
-              <div class="quality-name" id="qCallLbl">Görüntülü Görüşme</div>
-              <span class="quality-grade" id="qCallVal">—</span>
-            </div>
-            <div class="quality-item">
-              <div class="quality-name" id="qGameLbl">Çevrimiçi Oyun</div>
-              <span class="quality-grade" id="qGameVal">—</span>
-            </div>
-          </div>
-        </div>
+      <canvas id="trace" role="img" aria-label="Hız grafiği"></canvas>
 
-        <div class="card">
-          <div class="section-title">
-            <span id="lblNetworkTitle">Ağ ve İSS Bilgisi</span>
-            <button type="button" class="icon-btn" id="maskIpBtn" onclick="toggleIpMask()" style="padding:0.25rem 0.6rem;font-size:0.76rem;"></button>
-          </div>
-          <div class="net-info-row">
-            <span class="ip-text" id="ipText">—</span>
-          </div>
+      <section class="figures">
+        <div>
+          <div class="fig-label"><i class="key"></i><span id="lblDownload">İndirme</span></div>
+          <div class="fig-value"><span id="dlText">0.00</span> <small class="speed-unit-lbl">Mbps</small></div>
+          <div class="fig-note" id="dlPeakText"></div>
+        </div>
+        <div>
+          <div class="fig-label"><i class="key ul"></i><span id="lblUpload">Yükleme</span></div>
+          <div class="fig-value"><span id="ulText">0.00</span> <small class="speed-unit-lbl">Mbps</small></div>
+          <div class="fig-note" id="ulPeakText"></div>
+        </div>
+        <div>
+          <div class="fig-label"><span id="lblPing">Gecikme (Ping)</span></div>
+          <div class="fig-value"><span id="pingText">0.00</span> <small>ms</small></div>
+          <div class="fig-note" id="pingBadge"></div>
+        </div>
+        <div>
+          <div class="fig-label"><span id="lblJitter">Sapma (Jitter)</span></div>
+          <div class="fig-value"><span id="jitText">0.00</span> <small>ms</small></div>
+          <div class="fig-note" id="jitterBadge"></div>
         </div>
       </section>
 
-      <section class="card history-card">
-        <div class="section-title">
-          <span id="lblHistoryTitle">Son Test Geçmişi</span>
-          <button type="button" class="icon-btn" id="clearHistoryBtn" onclick="clearHistory()" style="padding:0.25rem 0.65rem;font-size:0.76rem;"></button>
+      <div class="lower">
+        <section>
+          <div class="section-head"><h2 id="lblQualityTitle">Bu bağlantı neye yeter?</h2></div>
+          <dl class="uses">
+            <div><dt id="qStreamLbl">4K Video & Yayın</dt><dd id="qStreamVal">—</dd></div>
+            <div><dt id="qCallLbl">Görüntülü Görüşme</dt><dd id="qCallVal">—</dd></div>
+            <div><dt id="qGameLbl">Çevrimiçi Oyun</dt><dd id="qGameVal">—</dd></div>
+          </dl>
+        </section>
+        <section>
+          <div class="section-head">
+            <h2 id="lblNetworkTitle">Ağ ve İSS Bilgisi</h2>
+            <button type="button" class="text-btn" id="maskIpBtn" onclick="toggleIpMask()"></button>
+          </div>
+          <p class="ip-text" id="ipText">—</p>
+        </section>
+      </div>
+
+      <section>
+        <div class="section-head">
+          <h2 id="lblHistoryTitle">Son Test Geçmişi</h2>
+          <span>
+            <button type="button" class="text-btn" id="copyBtn" onclick="copyResultSummary()"><span id="copyBtnLabel">Kopyala</span></button>
+            &ensp;
+            <button type="button" class="text-btn" id="clearHistoryBtn" onclick="clearHistory()"></button>
+          </span>
         </div>
         <div id="historyContainer"></div>
       </section>
@@ -1037,9 +164,7 @@
 
     <footer>
       <a href="stability.html" id="footerStabilityLink">Kararlılık Testi</a>
-      <span>·</span>
-      <button type="button" class="link-btn" id="footerPrivacyBtn" onclick="openPrivacyModal()">Gizlilik Politikası</button>
-      <span>·</span>
+      <button type="button" id="footerPrivacyBtn" onclick="openPrivacyModal()">Gizlilik Politikası</button>
       <a href="https://github.com/haktanbozer/speedtest" target="_blank" rel="noopener noreferrer" id="footerSourceLink">Kaynak Kodu</a>
     </footer>
   </div>
@@ -1116,12 +241,11 @@
       tr: {
         pageTitle: "Hız Testi | İnternet Bağlantı Analizi",
         appTitle: "Hız Testi",
-        appSubtitle: "İnternet bağlantı hızınızı kolayca ölçün",
         navStability: "Kararlılık Testi",
         modeMulti: "Çoklu Akış",
         modeSingle: "Tekli Akış",
-        themeDark: "🌙 Koyu",
-        themeLight: "☀️ Açık",
+        themeDark: "Koyu",
+        themeLight: "Açık",
         phaseIdle: "Hazır",
         phaseStarting: "Bağlanıyor...",
         phasePing: "Gecikme Ölçülüyor...",
@@ -1141,7 +265,8 @@
         btnStart: "Testi Başlat",
         btnStop: "Testi Durdur",
         btnAgain: "Tekrar Test Et",
-        btnCopy: "Kopyala",
+        ariaChart: "Hız grafiği",
+        btnCopy: "Son sonucu kopyala",
         btnShareResults: "Sonuçları Paylaş",
         copyShareLink: "Bağlantıyı Kopyala",
         lblDownload: "İndirme",
@@ -1149,10 +274,7 @@
         lblPing: "Gecikme (Ping)",
         lblJitter: "Sapma (Jitter)",
         peakPrefix: "Tepe: ",
-        pingSub: "Sunucu yanıt süresi",
-        jitterSub: "Bağlantı kararlılığı",
-        lblLiveChart: "Canlı Hız Grafiği",
-        lblQualityTitle: "Bağlantı Kalitesi Değerlendirmesi",
+        lblQualityTitle: "Bu bağlantı neye yeter?",
         qStreamLbl: "4K Video & Yayın",
         qCallLbl: "Görüntülü Görüşme",
         qGameLbl: "Çevrimiçi Oyun",
@@ -1164,8 +286,8 @@
         gradeJittery: "Dalgalı",
         lblNetworkTitle: "Ağ ve İSS Bilgisi",
         ipWaiting: "Test başladığında algılanır",
-        hideIp: "👁️ IP Gizle",
-        showIp: "👁️ IP Göster",
+        hideIp: "IP Gizle",
+        showIp: "IP Göster",
         lblHistoryTitle: "Son Test Geçmişi",
         clearHistory: "Geçmişi Temizle",
         emptyHistory: "Henüz tamamlanmış bir hız testi bulunmuyor.",
@@ -1188,12 +310,11 @@
       en: {
         pageTitle: "Speedtest | Network Performance Analyzer",
         appTitle: "Speedtest",
-        appSubtitle: "Measure your internet connection speed with precision",
         navStability: "Stability Test",
         modeMulti: "Multi-Stream",
         modeSingle: "Single-Stream",
-        themeDark: "🌙 Dark",
-        themeLight: "☀️ Light",
+        themeDark: "Dark",
+        themeLight: "Light",
         phaseIdle: "Ready",
         phaseStarting: "Connecting...",
         phasePing: "Testing Latency...",
@@ -1213,7 +334,8 @@
         btnStart: "Start Test",
         btnStop: "Stop Test",
         btnAgain: "Test Again",
-        btnCopy: "Copy",
+        ariaChart: "Speed graph",
+        btnCopy: "Copy last result",
         btnShareResults: "Share Results",
         copyShareLink: "Copy Link",
         lblDownload: "Download",
@@ -1221,10 +343,7 @@
         lblPing: "Latency (Ping)",
         lblJitter: "Jitter",
         peakPrefix: "Peak: ",
-        pingSub: "Server response time",
-        jitterSub: "Connection stability",
-        lblLiveChart: "Live Speed Graph",
-        lblQualityTitle: "Connection Quality Insights",
+        lblQualityTitle: "What this connection can handle",
         qStreamLbl: "4K Streaming",
         qCallLbl: "Video Calls",
         qGameLbl: "Online Gaming",
@@ -1236,8 +355,8 @@
         gradeJittery: "Unstable",
         lblNetworkTitle: "Network & ISP Info",
         ipWaiting: "Detected when test starts",
-        hideIp: "👁️ Hide IP",
-        showIp: "👁️ Show IP",
+        hideIp: "Hide IP",
+        showIp: "Show IP",
         lblHistoryTitle: "Recent Test History",
         clearHistory: "Clear History",
         emptyHistory: "No completed speed tests recorded yet.",
@@ -1278,7 +397,7 @@
     }
 
     let currentLang = detectLanguage();
-    let currentTheme = localStorage.getItem(STORAGE_KEYS.theme) === "light" ? "light" : "dark";
+    let currentTheme = document.documentElement.getAttribute("data-theme");
     let currentUnit = localStorage.getItem(STORAGE_KEYS.unit) === "MB/s" ? "MB/s" : "Mbps";
     let streamMode = "multi";
     let ipMasked = localStorage.getItem(STORAGE_KEYS.maskIp) === "1";
@@ -1292,7 +411,6 @@
     let peakUlMbps = 0;
     let dlSamples = [];
     let ulSamples = [];
-    let lastSamplePush = 0;
     let availableServers = Array.isArray(ENV_CFG.servers) ? ENV_CFG.servers : [];
     let selectedServerObj = null;
     let serverProbe = "none"; // none, pending or failed
@@ -1488,7 +606,6 @@
       localStorage.setItem(STORAGE_KEYS.unit, currentUnit);
       setPressed("unitMbps", currentUnit === "Mbps");
       setPressed("unitMBs", currentUnit === "MB/s");
-      I("gaugeUnit").textContent = currentUnit;
       document.querySelectorAll(".speed-unit-lbl").forEach(function (n) {
         n.textContent = currentUnit;
       });
@@ -1513,7 +630,6 @@
     function applyTranslations() {
       document.title = SITE.title() || t("pageTitle");
       I("appTitle").textContent = SITE.title() || t("appTitle");
-      I("appSubtitle").textContent = t("appSubtitle");
       I("navStabilityLbl").textContent = t("navStability");
       I("footerStabilityLink").textContent = t("navStability");
       I("footerPrivacyBtn").textContent = t("privacyPolicy");
@@ -1529,8 +645,7 @@
       I("modeSingle").textContent = t("modeSingle");
       I("themeBtn").textContent = currentTheme === "dark" ? t("themeLight") : t("themeDark");
       I("copyBtnLabel").textContent = t("btnCopy");
-      I("copyBtn").title = t("btnCopy");
-      I("copyBtn").setAttribute("aria-label", t("btnCopy"));
+      I("trace").setAttribute("aria-label", t("ariaChart"));
       I("navStabilityBtn").setAttribute("aria-label", t("navStability"));
       I("unitGroup").setAttribute("aria-label", t("ariaUnit"));
       I("modeGroup").setAttribute("aria-label", t("ariaMode"));
@@ -1543,11 +658,6 @@
       I("lblUpload").textContent = t("lblUpload");
       I("lblPing").textContent = t("lblPing");
       I("lblJitter").textContent = t("lblJitter");
-      I("pingSubText").textContent = t("pingSub");
-      I("jitterSubText").textContent = t("jitterSub");
-      I("lblLiveChart").textContent = t("lblLiveChart");
-      I("legDl").textContent = t("lblDownload");
-      I("legUl").textContent = t("lblUpload");
       I("lblQualityTitle").textContent = t("lblQualityTitle");
       I("qStreamLbl").textContent = t("qStreamLbl");
       I("qCallLbl").textContent = t("qCallLbl");
@@ -1617,6 +727,15 @@
       }
     }
 
+    // Keeps one point of the graph (progress 0-1, Mbps) and returns the highest speed so far
+    function recordSample(samples, progress, status, peak) {
+      const x = Number(progress) || 0;
+      const speed = Number(status) || 0;
+      const last = samples[samples.length - 1];
+      if (x > 0 && speed > 0 && (!last || x > last.x)) samples.push({ x: x, speed: speed });
+      return Math.max(peak, speed);
+    }
+
     function startStop() {
       if (speedtest.getState() === 3) {
         speedtest.abort();
@@ -1637,24 +756,8 @@
 
       speedtest.onupdate = function (data) {
         uiData = data;
-        const now = performance.now();
-        if (data.testState === 1 && Number(data.dlStatus) > 0) {
-          const dlVal = Number(data.dlStatus);
-          if (dlVal > peakDlMbps) peakDlMbps = dlVal;
-          if (now - lastSamplePush > 140) {
-            dlSamples.push(dlVal);
-            if (dlSamples.length > 60) dlSamples.shift();
-            lastSamplePush = now;
-          }
-        } else if (data.testState === 3 && Number(data.ulStatus) > 0) {
-          const ulVal = Number(data.ulStatus);
-          if (ulVal > peakUlMbps) peakUlMbps = ulVal;
-          if (now - lastSamplePush > 140) {
-            ulSamples.push(ulVal);
-            if (ulSamples.length > 60) ulSamples.shift();
-            lastSamplePush = now;
-          }
-        }
+        if (data.testState === 1) peakDlMbps = recordSample(dlSamples, data.dlProgress, data.dlStatus, peakDlMbps);
+        else if (data.testState === 3) peakUlMbps = recordSample(ulSamples, data.ulProgress, data.ulStatus, peakUlMbps);
         updateButtonAndPhase();
       };
 
@@ -1682,191 +785,127 @@
     }
 
     function resetMetricsUI() {
-      I("dlText").textContent = "0.00";
-      I("ulText").textContent = "0.00";
-      I("pingText").textContent = "0.00";
-      I("jitText").textContent = "0.00";
-      I("gaugeValue").textContent = "0.00";
-      I("dlPeakText").textContent = t("peakPrefix") + "—";
-      I("ulPeakText").textContent = t("peakPrefix") + "—";
-      I("dlBar").style.width = "0%";
-      I("ulBar").style.width = "0%";
-      I("pingBar").style.width = "0%";
-      I("jitBar").style.width = "0%";
-      I("dlBadge").textContent = "—";
-      I("ulBadge").textContent = "—";
-      I("pingBadge").textContent = "—";
-      I("jitterBadge").textContent = "—";
-      setGradePill("qStreamVal", null);
-      setGradePill("qCallVal", null);
-      setGradePill("qGameVal", null);
-      drawMainGauge(0, "dl", 0);
-      drawWaveform();
+      ["dlText", "ulText", "pingText", "jitText"].forEach(function (id) { I(id).textContent = "0.00"; });
+      ["dlPeakText", "ulPeakText", "pingBadge", "jitterBadge"].forEach(function (id) { I(id).textContent = ""; });
+      ["qStreamVal", "qCallVal", "qGameVal"].forEach(function (id) { setGrade(id, null); });
+      setReadout("0.00", currentUnit, "");
+      drawTrace();
     }
 
-    function mbpsToNormalizedArc(mbps) {
-      const s = Math.max(0, Number(mbps) || 0);
-      return 1 - 1 / Math.pow(1.28, Math.sqrt(s));
+    function setReadout(value, unit, caption) {
+      I("readoutValue").textContent = value;
+      I("readoutUnit").textContent = unit;
+      I("readoutOf").textContent = caption;
     }
 
-    function oscillate() {
-      return 1 + 0.018 * Math.sin(Date.now() / 110);
+    // Next value that divides into four round labels
+    function niceMaximum(value) {
+      const power = Math.pow(10, Math.floor(Math.log10(value)));
+      return [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].find(function (m) { return m * power >= value; }) * power;
     }
 
-    function drawMainGauge(mbps, activeMode, progress) {
-      const c = I("mainGauge");
-      if (!c) return;
+    // The whole test on one time line: download in the left half, upload in the right half
+    function drawTrace() {
+      const c = I("trace");
       const ctx = c.getContext("2d");
       const dpr = window.devicePixelRatio || 1;
-      const w = c.clientWidth * dpr;
-      const h = c.clientHeight * dpr;
+      const w = c.clientWidth;
+      const h = c.clientHeight;
       if (w === 0 || h === 0) return;
-      if (c.width !== w || c.height !== h) {
-        c.width = w;
-        c.height = h;
-      } else {
-        ctx.clearRect(0, 0, w, h);
-      }
+      c.width = Math.round(w * dpr);
+      c.height = Math.round(h * dpr);
+      ctx.scale(dpr, dpr);
 
       const styles = getComputedStyle(document.documentElement);
-      const trackColor = styles.getPropertyValue("--track").trim() || "rgba(148,163,184,0.18)";
-      const accentColor =
-        activeMode === "ul"
-          ? styles.getPropertyValue("--ul").trim()
-          : activeMode === "ping"
-          ? styles.getPropertyValue("--ping").trim()
-          : styles.getPropertyValue("--dl").trim();
+      const color = function (name) { return styles.getPropertyValue(name).trim(); };
+      const speeds = dlSamples.concat(ulSamples).map(function (s) { return convertSpeed(s.speed); });
+      const top = niceMaximum(speeds.length ? Math.max.apply(null, speeds) * 1.04 : 100);
+      const left = 46;
+      const base = h - 28;
+      const half = (w - left) / 2;
+      const y = function (value) { return base - (value / top) * (base - 14); };
 
-      const cx = w / 2;
-      const cy = h * 0.58;
-      const radius = Math.min(w, h) * 0.42;
-      const startAngle = Math.PI * 0.8;
-      const sweep = Math.PI * 1.4;
-
-      ctx.lineCap = "round";
+      ctx.font = "14px Barlow, 'Segoe UI', sans-serif";
+      ctx.lineWidth = 1;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "right";
+      for (let i = 0; i <= 4; i++) {
+        const value = (top / 4) * i;
+        const line = Math.round(y(value)) + 0.5;
+        ctx.strokeStyle = color(i === 0 ? "--text" : "--rule");
+        ctx.beginPath();
+        ctx.moveTo(left, line);
+        ctx.lineTo(w, line);
+        ctx.stroke();
+        ctx.fillStyle = color("--text-muted");
+        ctx.fillText(String(Number(value.toPrecision(3))), left - 10, line);
+      }
+      ctx.strokeStyle = color("--rule");
       ctx.beginPath();
-      ctx.strokeStyle = trackColor;
-      ctx.lineWidth = 14 * dpr;
-      ctx.arc(cx, cy, radius, startAngle, startAngle + sweep);
+      ctx.moveTo(Math.round(left + half) + 0.5, 0);
+      ctx.lineTo(Math.round(left + half) + 0.5, h);
       ctx.stroke();
 
-      const amount = Math.max(0, Math.min(1, mbpsToNormalizedArc(mbps)));
-      if (amount > 0.002) {
-        ctx.beginPath();
-        ctx.strokeStyle = accentColor;
-        ctx.lineWidth = 14 * dpr;
-        ctx.shadowColor = accentColor;
-        ctx.shadowBlur = 14 * dpr;
-        ctx.arc(cx, cy, radius, startAngle, startAngle + sweep * amount);
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-      }
+      ctx.textAlign = "left";
+      ctx.fillText(t("lblDownload"), left, base + 17);
+      ctx.fillText(t("lblUpload"), left + half + 10, base + 17);
 
-      if (progress > 0) {
-        ctx.beginPath();
-        ctx.strokeStyle = accentColor;
-        ctx.lineWidth = 3 * dpr;
-        ctx.globalAlpha = 0.55;
-        ctx.arc(cx, cy, radius + 13 * dpr, startAngle, startAngle + sweep * Math.min(1, progress));
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-    }
-
-    function drawWaveform() {
-      const c = I("waveCanvas");
-      if (!c) return;
-      const ctx = c.getContext("2d");
-      const dpr = window.devicePixelRatio || 1;
-      const w = c.clientWidth * dpr;
-      const h = c.clientHeight * dpr;
-      if (w === 0 || h === 0) return;
-      if (c.width !== w || c.height !== h) {
-        c.width = w;
-        c.height = h;
-      } else {
-        ctx.clearRect(0, 0, w, h);
-      }
-
-      const styles = getComputedStyle(document.documentElement);
-      const dlColor = styles.getPropertyValue("--dl").trim() || "#38bdf8";
-      const ulColor = styles.getPropertyValue("--ul").trim() || "#34d399";
-      const gridColor = styles.getPropertyValue("--border").trim() || "rgba(148,163,184,0.16)";
-
-      ctx.strokeStyle = gridColor;
-      ctx.lineWidth = 1 * dpr;
-      for (let r = 1; r <= 2; r++) {
-        const y = (h / 3) * r;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-
-      const maxVal = Math.max(10, ...dlSamples, ...ulSamples) * 1.12;
-      function plotSeries(samples, color) {
+      [[dlSamples, left, "--dl"], [ulSamples, left + half, "--ul"]].forEach(function (series) {
+        const samples = series[0];
         if (samples.length < 2) return;
+        const x = function (s) { return series[1] + s.x * half; };
         ctx.beginPath();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.2 * dpr;
-        for (let i = 0; i < samples.length; i++) {
-          const x = (i / Math.max(1, 59)) * w;
-          const y = h - (Math.min(maxVal, samples[i]) / maxVal) * (h - 10 * dpr) - 5 * dpr;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
+        ctx.moveTo(series[1], y(convertSpeed(samples[0].speed)));
+        samples.forEach(function (s) { ctx.lineTo(x(s), y(convertSpeed(s.speed))); });
+        ctx.strokeStyle = ctx.fillStyle = color(series[2]);
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = "round";
         ctx.stroke();
-      }
-
-      plotSeries(dlSamples, dlColor);
-      plotSeries(ulSamples, ulColor);
+        ctx.lineTo(x(samples[samples.length - 1]), base);
+        ctx.lineTo(series[1], base);
+        ctx.globalAlpha = 0.14;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
     }
 
-    function setGradePill(elId, tier) {
-      const el = I(elId);
-      el.className = "quality-grade";
-      if (!tier) {
-        el.textContent = "—";
-        return;
-      }
-      if (tier === "excellent" || tier === "good") {
-        el.classList.add("good");
-        el.textContent = tier === "excellent" ? t("gradeExcellent") : t("gradeGood");
-      } else if (tier === "fair") {
-        el.classList.add("fair");
-        el.textContent = t("gradeFair");
-      } else {
-        el.classList.add("poor");
-        el.textContent = t("gradeLimited");
-      }
+    function setGrade(elId, tier) {
+      const grades = {
+        excellent: ["good", "gradeExcellent"],
+        good: ["good", "gradeGood"],
+        fair: ["fair", "gradeFair"],
+        limited: ["poor", "gradeLimited"]
+      };
+      I(elId).className = tier ? grades[tier][0] : "";
+      I(elId).textContent = tier ? t(grades[tier][1]) : "—";
     }
 
     function evaluateQuality(dl, ul, ping, jitter) {
       if (dl <= 0 && ul <= 0) return;
 
-      if (dl >= 35) setGradePill("qStreamVal", "excellent");
-      else if (dl >= 20) setGradePill("qStreamVal", "good");
-      else if (dl >= 8) setGradePill("qStreamVal", "fair");
-      else setGradePill("qStreamVal", "limited");
+      if (dl >= 35) setGrade("qStreamVal", "excellent");
+      else if (dl >= 20) setGrade("qStreamVal", "good");
+      else if (dl >= 8) setGrade("qStreamVal", "fair");
+      else setGrade("qStreamVal", "limited");
 
       if (dl >= 15 && ul >= 8 && ping > 0 && ping <= 60 && jitter <= 20) {
-        setGradePill("qCallVal", "excellent");
+        setGrade("qCallVal", "excellent");
       } else if (dl >= 6 && ul >= 3 && (ping === 0 || ping <= 110)) {
-        setGradePill("qCallVal", "good");
+        setGrade("qCallVal", "good");
       } else if (dl >= 2 && ul >= 1) {
-        setGradePill("qCallVal", "fair");
+        setGrade("qCallVal", "fair");
       } else {
-        setGradePill("qCallVal", "limited");
+        setGrade("qCallVal", "limited");
       }
 
       if (ping > 0 && ping <= 30 && jitter <= 8 && dl >= 10) {
-        setGradePill("qGameVal", "excellent");
+        setGrade("qGameVal", "excellent");
       } else if (ping > 0 && ping <= 65 && jitter <= 20 && dl >= 5) {
-        setGradePill("qGameVal", "good");
+        setGrade("qGameVal", "good");
       } else if (ping > 0 && ping <= 120) {
-        setGradePill("qGameVal", "fair");
+        setGrade("qGameVal", "fair");
       } else if (ping > 120) {
-        setGradePill("qGameVal", "limited");
+        setGrade("qGameVal", "limited");
       }
     }
 
@@ -1875,8 +914,7 @@
       if (!forced && !running) return;
 
       if (!uiData) {
-        drawMainGauge(0, "dl", 0);
-        drawWaveform();
+        drawTrace();
         return;
       }
 
@@ -1902,13 +940,7 @@
         I("ulPeakText").textContent = t("peakPrefix") + formatNumber(convertSpeed(peakUlMbps)) + " " + currentUnit;
       }
 
-      I("dlBar").style.width = Math.round((Number(uiData.dlProgress) || 0) * 100) + "%";
-      I("ulBar").style.width = Math.round((Number(uiData.ulProgress) || 0) * 100) + "%";
-      I("pingBar").style.width = Math.round((Number(uiData.pingProgress) || 0) * 100) + "%";
-      I("jitBar").style.width = Math.round((Number(uiData.pingProgress) || 0) * 100) + "%";
 
-      I("dlBadge").textContent = dlNum > 0 ? Math.round((Number(uiData.dlProgress) || 0) * 100) + "%" : "—";
-      I("ulBadge").textContent = ulNum > 0 ? Math.round((Number(uiData.ulProgress) || 0) * 100) + "%" : "—";
 
       if (pingNum > 0) {
         I("pingBadge").textContent =
@@ -1918,29 +950,14 @@
         I("jitterBadge").textContent = jitNum <= 10 ? t("gradeStable") : t("gradeJittery");
       }
 
-      if (st === 1) {
-        const liveMbps = dlNum * oscillate();
-        I("gaugeValue").textContent = dlNum === 0 ? "..." : formatNumber(convertSpeed(dlNum));
-        I("gaugeUnit").textContent = currentUnit;
-        drawMainGauge(liveMbps, "dl", Number(uiData.dlProgress) || 0);
-      } else if (st === 3) {
-        const liveMbps = ulNum * oscillate();
-        I("gaugeValue").textContent = ulNum === 0 ? "..." : formatNumber(convertSpeed(ulNum));
-        I("gaugeUnit").textContent = currentUnit;
-        drawMainGauge(liveMbps, "ul", Number(uiData.ulProgress) || 0);
-      } else if (st === 2) {
-        I("gaugeValue").textContent = pingNum > 0 ? formatNumber(pingNum) : "...";
-        I("gaugeUnit").textContent = "ms";
-        drawMainGauge(pingNum > 0 ? Math.max(5, 120 - pingNum) : 0, "ping", Number(uiData.pingProgress) || 0);
-      } else {
-        I("gaugeValue").textContent = formatSpeedFromMbps(uiData.dlStatus);
-        I("gaugeUnit").textContent = currentUnit;
-        drawMainGauge(dlNum, "dl", st === 4 ? 1 : 0);
-      }
+      if (st === 1) setReadout(dlNum === 0 ? "..." : formatNumber(convertSpeed(dlNum)), currentUnit, "");
+      else if (st === 3) setReadout(ulNum === 0 ? "..." : formatNumber(convertSpeed(ulNum)), currentUnit, "");
+      else if (st === 2) setReadout(pingNum > 0 ? formatNumber(pingNum) : "...", "ms", "");
+      else setReadout(formatSpeedFromMbps(uiData.dlStatus), currentUnit, st === 4 ? t("lblDownload") : "");
 
       if (st !== 4 || countFailedMeasurements(uiData) === 0) evaluateQuality(dlNum, ulNum, pingNum, jitNum);
-      else ["qStreamVal", "qCallVal", "qGameVal"].forEach(function (id) { setGradePill(id, null); });
-      drawWaveform();
+      else ["qStreamVal", "qCallVal", "qGameVal"].forEach(function (id) { setGrade(id, null); });
+      drawTrace();
     }
 
     function saveTestToHistory(data) {
@@ -2109,7 +1126,6 @@
     });
 
     (function init() {
-      document.documentElement.setAttribute("data-theme", currentTheme);
       I("ipText").classList.toggle("masked", ipMasked);
       I("privacyConsentNote").classList.toggle("visible", telemetryActive);
       setUnit(currentUnit);

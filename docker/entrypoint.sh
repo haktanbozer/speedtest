@@ -4,7 +4,8 @@ set -e
 
 rm -rf /var/www/html/*
 
-cp /speedtest/*.js /var/www/html/
+cp /speedtest/*.js /speedtest/*.css /var/www/html/
+cp -r /speedtest/fonts /var/www/html/fonts
 cp /speedtest/index.html /var/www/html/index.html
 cp /speedtest/social_meta.php /var/www/html/social_meta.php
 cp /speedtest/stability.html /var/www/html/stability.html
