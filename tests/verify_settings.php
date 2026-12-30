@@ -168,10 +168,11 @@ check($sizes[8][0] === 200 && $sizes[10][0] === 429 && $sum >= 1000000000 && $su
 check($download('8.8.30.' . random_int(1, 254))[0] === 200, 'other clients can still download');
 check(preg_match('/(?:Bugünkü trafik|Traffic today): [1-9]/', request('/admin/?tab=settings')[1]) === 1, 'the panel shows the traffic of the day');
 
+// The type is sent because PHP's built-in server, unlike Apache and FPM, loses untyped bodies after a multipart form
 $upload = static function (string $ip, string $body, array $headers = []) use ($baseUrl): int {
     $ch = curl_init($baseUrl . '/backend/empty.php');
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_POSTFIELDS => $body,
-        CURLOPT_HTTPHEADER => array_merge(['X-Forwarded-For: ' . $ip, 'Content-Type:', 'Expect:'], $headers)]);
+        CURLOPT_HTTPHEADER => array_merge(['X-Forwarded-For: ' . $ip, 'Content-Type: application/octet-stream', 'Expect:'], $headers)]);
     curl_exec($ch);
     return (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 };
