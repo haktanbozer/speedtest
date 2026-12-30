@@ -240,6 +240,7 @@ function insertSpeedtestUser(
         return false;
     }
 
+    resultLinkKey($pdo); // must exist first, or this result would count as one from before signed links
     try {
         $stmt = $pdo->prepare(
             'INSERT INTO speedtest_users
