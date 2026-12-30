@@ -139,6 +139,46 @@ jobs:
           php -d error_reporting=-1 tests/verify_settings.php
           ! grep -E "PHP (Warning|Deprecated|Notice|Fatal)" /tmp/php_settings_errors.log
 
+  browsers:
+    name: ${{ matrix.browser }} Full Run
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: safari, engine: webkit }
+          - { browser: iphone, engine: webkit }
+          - { browser: firefox, engine: firefox }
+          - { browser: android, engine: chromium }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, pdo_sqlite, mbstring, curl
+          coverage: none
+
+      - name: Run both tests and the admin panel
+        env:
+          TEST_BASE_URL: http://127.0.0.1:8080
+          SQLITE_DB_FILE: /tmp/browser.sqlite
+          PASSWORD: StrongTestSecret123
+          PHP_CLI_SERVER_WORKERS: 8
+        run: |
+          nohup php -d post_max_size=128M -S 127.0.0.1:8080 -t . >/tmp/php.log 2>&1 &
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/backend/empty.php >/dev/null && break
+            sleep 0.5
+          done
+          php tests/verify_ipinfo.php
+          npm init -y >/dev/null
+          npm install --no-save playwright
+          npx playwright install --with-deps ${{ matrix.engine }}
+          node tests/cross_browser.mjs ${{ matrix.browser }}
+
   database-backends:
     name: ${{ matrix.db }} Backend
     runs-on: ubuntu-latest
